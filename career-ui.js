@@ -286,10 +286,13 @@ function buildScreen() {
 //   上面一张大卡预览，下面 15 张小卡（5 列 × 3 行）点哪个看哪个，再点「进入联盟」
 // 2026-11-27 用户：「单独给玩家设计个起名字环节，可以和捏脸一起」——这一页改成「起个名字，挑个造型」：
 //   名字框在大卡下面，打字时大卡上的名字跟着变；下面按你的打法给 3 个虎扑味的名字建议（点一下填进去，🎲 换一批）；
-//   不起名就叫「无名新秀」。虎扑版自己打的名字要先过内容安全检测（GameHupu.checkText），建议的名字是游戏自带的，不用检测
+//   不起名就叫「无名新秀」。（当时虎扑版自己打的名字要先过内容安全检测；11-28 起虎扑版不能自己打名字，见下）
 // 2026-11-28 用户：「玩家姓名不再是无名新秀，默认是虎扑ID，也可以自己改名或者是随机姓名」：
 //   默认名字依次取：上次起过的名字 → 虎扑昵称（GameHupu.userName，完整昵称，不截断——11-28 用户「i want full name」）→ 随机名字；🎲 直接换一个随机名字填进去。
-//   虎扑昵称是虎扑审核过的，和游戏自带的名字一样不再过内容检测；自己打的名字照旧要检测
+//   虎扑昵称是虎扑审核过的，和游戏自带的名字一样不再过内容检测
+// 2026-11-28 虎扑审核退回：「昵称环节存在用户自定义内容功能，需移除相关功能后重新提交」——
+//   虎扑版（有 window.GameHupu）不能自己打名字：没有输入框，只能用虎扑昵称，或者点游戏自带的名字 / 🎲 随机；
+//   以前存下来的、自己打的名字也不再沿用，也不再调内容安全检测。网站版照旧可以自己打
 const DEFAULT_NAME = '无名新秀'; // 老存档里的默认名字（新开局不再用）
 let hupuNick = ''; // 这次打开游戏读到的虎扑昵称（完整的）
 let nickLoading = null;
@@ -320,25 +323,30 @@ function nameIdeas(n = 3, avoid = []) {
   return E.shuffle(NAME_POOL.filter((x) => !avoid.includes(x))).slice(0, n);
 }
 const randomName = (avoid = []) => nameIdeas(1, avoid)[0] || NAME_COMMON[0];
-const isPresetName = (s) => s === DEFAULT_NAME || NAME_POOL.includes(s) || (!!hupuNick && s === hupuNick);
 // 自己打的名字最多 16 个字（以前 8 个；11-28 用户要完整的虎扑昵称，一起放宽）。虎扑昵称比这还长也照原样用
 const NAME_MAX = 16;
 function lookPage(star, next, nextLabel = '进入联盟') {
   const code = C.teamOfStar(star).team;
   const { kit } = Avatar.kitOf({ name: build.name, team: code, from: '现役', season: '本季', isMe: true, num: 7 });
   if (build.look == null) build.look = 0;
+  const typing = !window.GameHupu; // 网站版能自己打名字，虎扑版不能
+  // 能沿用的名字：网站版随便；虎扑版只认游戏自带的名字和这次读到的虎扑昵称
+  const usable = (s) => !!s && s !== DEFAULT_NAME && (typing || NAME_POOL.includes(s) || (!!hupuNick && s === hupuNick));
   // 先填的名字：这次已经起过的 → 上次起过的（老玩家）→ 虎扑昵称（异步读到再填）→ 随机名字
   const stored = store.get('nba-myname', '');
-  const named = build.name && build.name !== DEFAULT_NAME ? build.name : stored && stored !== DEFAULT_NAME ? stored : hupuNick || randomName();
+  const keep = usable(build.name) || usable(stored); // 有能沿用的名字，读到虎扑昵称也不换
+  const named = usable(build.name) ? build.name : usable(stored) ? stored : hupuNick || randomName();
   // 大卡：15 个造型一开始全部画好，点小卡只切换显示哪一张（不在点击时往页面写 HTML——
   //   虎扑安全检测把点击时重写大卡列为需人工复核，2026-11-26 用户贴来让改）；名字也只用 textContent 改
   const big = (i) => `<div class="lb" data-i="${i}"${i === build.look ? '' : ' hidden'}>${Faces.svg(i, kit, { bare: true })}<div class="lc-name"><small>${esc(Faces.LOOKS[i].name)}</small><b class="lc-me">${esc(named)}</b></div></div>`;
   app.innerHTML = `<p class="eyebrow">🪞 进入联盟之前</p><h2>起个名字，挑个造型</h2>
     <div class="look-stage"><div class="look-card done" id="lookBig" style="--c1:${kit.primary}">${Faces.LOOKS.map((L, i) => big(i)).join('')}</div></div>
-    <section class="name-box">
-      <label class="name-label" for="myName">你的名字<small>最多 ${NAME_MAX} 个字，可改可随机</small></label>
-      <input class="name-input" id="myName" maxlength="${Math.max(NAME_MAX, Array.from(named).length, Array.from(hupuNick).length)}" placeholder="给自己起个名字" autocomplete="off" value="${esc(named)}">
-      <div class="name-ideas"><span>试试：</span><span id="ideas"></span><button type="button" class="name-idea dice" id="moreIdeas" aria-label="随机一个名字">🎲 随机</button></div>
+    <section class="name-box">${typing
+      ? `<label class="name-label" for="myName">你的名字<small>最多 ${NAME_MAX} 个字，可改可随机</small></label>
+      <input class="name-input" id="myName" maxlength="${Math.max(NAME_MAX, Array.from(named).length, Array.from(hupuNick).length)}" placeholder="给自己起个名字" autocomplete="off" value="${esc(named)}">`
+      : `<div class="name-label">你的名字<small id="nameHint"></small></div>
+      <b class="name-now" id="nameNow">${esc(named)}</b>`}
+      <div class="name-ideas"><span>${typing ? '试试：' : '换一个：'}</span><span id="ideas"></span><button type="button" class="name-idea dice" id="moreIdeas" aria-label="随机一个名字">🎲 随机</button></div>
     </section>
     <p class="look-sub">挑个造型（点小卡看大图）</p>
     <div class="look-grid">${Faces.LOOKS.map((L, i) => `<button class="look-thumb${i === build.look ? ' sel' : ''}" data-i="${i}" style="--c1:${kit.primary}" aria-label="${esc(L.name)}">
@@ -346,21 +354,27 @@ function lookPage(star, next, nextLabel = '进入联盟') {
     <button class="btn btn-primary sticky-cta" id="lookOk"></button>`;
   const card = document.getElementById('lookBig');
   const okBtn = document.getElementById('lookOk');
-  const input = document.getElementById('myName');
-  let fallback = named; // 名字框清空时用的名字
+  const input = typing ? document.getElementById('myName') : null; // 虎扑版没有输入框
+  const shown = document.getElementById('nameNow'); // 虎扑版：显示当前名字（纯文字）
+  let cur = named; // 虎扑版当前的名字（只会是虎扑昵称或游戏自带的名字）
+  let fallback = named; // 网站版名字框清空时用的名字
   let touched = false; // 玩家自己动过名字（打字、点建议、点随机）以后，读到虎扑昵称也不再覆盖
-  const nameNow = () => input.value.trim() || fallback;
+  const nameNow = () => (input ? input.value.trim() || fallback : cur);
+  const ideas = document.getElementById('ideas');
   // 按钮、大卡上的名字都是纯文字，用 textContent 写
   const refresh = () => {
-    okBtn.textContent = `就叫「${nameNow()}」，${nextLabel}`;
     const n = nameNow();
+    okBtn.textContent = `就叫「${n}」，${nextLabel}`;
     card.querySelectorAll('.lc-me').forEach((x) => { x.textContent = n; x.classList.toggle('long', Array.from(n).length > 8); }); // 长名字（完整虎扑昵称）换两行小字，不截断
+    if (shown) { shown.textContent = n; shown.classList.toggle('long', Array.from(n).length > 8); }
+    const hint = document.getElementById('nameHint');
+    if (hint) hint.textContent = !hupuNick ? '点下面的名字，或者随机一个' : n === hupuNick ? '默认用虎扑昵称，也可以换一个' : '点「虎扑昵称」可以换回来';
+    ideas.querySelectorAll('.name-idea').forEach((b) => b.classList.toggle('sel', b.dataset.n === n)); // 当前用的那个亮起来
   };
-  const setName = (n) => { input.value = n; touched = true; refresh(); };
-  // 建议的名字：有虎扑昵称时第一个是它（改了名还能一键改回来），后面 3 个随机；都用 textContent 写
-  const ideas = document.getElementById('ideas');
+  const setName = (n) => { touched = true; if (input) input.value = n; else cur = n; refresh(); };
+  // 建议的名字：有虎扑昵称时第一个是它（换了名字还能一键换回来），后面 3 个随机；都用 textContent 写
   const showIdeas = () => {
-    const avoid = [input.value.trim(), ...[...ideas.querySelectorAll('.name-idea')].map((b) => b.dataset.n)];
+    const avoid = [nameNow(), ...[...ideas.querySelectorAll('.name-idea')].map((b) => b.dataset.n)];
     ideas.textContent = '';
     const list = hupuNick ? [hupuNick, ...nameIdeas(2, [...avoid, hupuNick])] : nameIdeas(3, avoid);
     for (const x of list) {
@@ -370,18 +384,18 @@ function lookPage(star, next, nextLabel = '进入联盟') {
       b.onclick = () => setName(x);
       ideas.appendChild(b);
     }
+    refresh();
   };
-  refresh();
   showIdeas();
-  input.addEventListener('input', () => { touched = true; refresh(); });
+  if (input) input.addEventListener('input', () => { touched = true; refresh(); });
   // 🎲：直接换一个随机名字填进去，下面的建议也换一批
-  document.getElementById('moreIdeas').onclick = () => { setName(randomName([input.value.trim()])); showIdeas(); };
+  document.getElementById('moreIdeas').onclick = () => { setName(randomName([nameNow()])); showIdeas(); };
   // 虎扑版：读虎扑昵称（开局中场休息时已经开始读了，一般这时已经有了）；读到以后，玩家还没动过名字就换成昵称
   if (!hupuNick && window.GameHupu && window.GameHupu.userName) {
     loadHupuNick().then(() => {
-      if (!hupuNick || !input.isConnected) return;
-      input.maxLength = Math.max(input.maxLength, Array.from(hupuNick).length);
-      if (!touched && !(stored && stored !== DEFAULT_NAME) && !(build.name && build.name !== DEFAULT_NAME)) { input.value = hupuNick; fallback = hupuNick; refresh(); }
+      if (!hupuNick || !okBtn.isConnected) return;
+      if (input) input.maxLength = Math.max(input.maxLength, Array.from(hupuNick).length);
+      if (!touched && !keep) { if (input) input.value = hupuNick; cur = fallback = hupuNick; }
       showIdeas();
     });
   }
@@ -393,17 +407,8 @@ function lookPage(star, next, nextLabel = '进入联盟') {
     card.classList.remove('done'); void card.offsetWidth; card.classList.add('done'); // 换人时大卡弹一下
     app.querySelectorAll('.look-thumb').forEach((x) => x.classList.toggle('sel', x === b));
   }));
-  okBtn.onclick = async () => {
+  okBtn.onclick = () => {
     const name = nameNow();
-    // 虎扑版：自己打的名字先过虎扑内容安全检测，没通过不让进（上次检测通过、存下来的名字不再查；建议的名字是游戏自带的）
-    if (window.GameHupu && !isPresetName(name) && name !== store.get('nba-myname', '')) {
-      okBtn.disabled = true;
-      okBtn.textContent = '名字检测中……';
-      const r = await window.GameHupu.checkText(name);
-      okBtn.disabled = false;
-      refresh();
-      if (!r.ok) { toast(r.msg); input.focus(); return; }
-    }
     build.name = name;
     build.named = true;
     store.set('nba-myname', name);
@@ -2152,6 +2157,8 @@ body.has-nav .sticky-cta{bottom:calc(74px + env(safe-area-inset-bottom))}
 .name-idea:active{background:rgba(255,213,74,.2);border-color:#FFD54A}
 .name-idea.nick{border-color:rgba(242,140,40,.6);color:#FFB36B}.name-idea.dice{font-weight:700}
 .name-idea.dice{padding:6px 9px}
+.name-now{font-family:var(--display);font-size:24px;line-height:1.2;color:#FFF3C4;word-break:break-all}.name-now.long{font-size:18px}
+.name-idea.sel{background:rgba(255,213,74,.18);border-color:#FFD54A;color:#FFE79A}
 .look-sub{margin:2px 0 -4px;font-size:13px;color:#94A2BC}
 .look-thumb{--c1:#3A4766;position:relative;display:block;width:100%;aspect-ratio:3/3.9;border-radius:9px;overflow:hidden;padding:0;border:1.5px solid rgba(255,255,255,.1);background:linear-gradient(180deg,var(--c1),#070A12 92%);background:linear-gradient(180deg,color-mix(in srgb,var(--c1) 70%,#000),#070A12 92%);color:inherit;font:inherit}
 .look-thumb>svg{position:absolute;left:0;top:3%;width:100%;height:80%}
