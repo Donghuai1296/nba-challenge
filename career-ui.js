@@ -778,10 +778,22 @@ const drawLabel = () => [run.draws ? `10 连抽 ×${run.draws}` : '', run.passiv
 const shuffleArr = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // 新人进队（宝箱用；以前 Boss 卡也用，11-29 去掉了）：换下同位置最弱的；同位置没人能换，就换替补席最弱的——
 // 2026-11-19 起替补不看位置：他加进来排好首发后，替补里总评最低的人被换下（E.replaceTarget）。被换下的人变成幸运值
+// 宝箱签人换下谁：和 10 连抽「一键替换」同一条规则——只有比被换下的人强才签；同一个人的更强版本照旧升级。
+//   2026-11-29 用户：「首发和替补能力值都很高，开了宝箱会让一个能力值 92 的替换掉阵容替补里 95 的球员」——
+//   以前一律换下替补里最弱的人，不看新来的是不是更强。现在签不进来的人可以换成幸运值（按段位，和重复抽到的一样）
+function signOut(p) {
+  const out = E.signTarget(run.team, p, coreNames(), bondTeamOf);
+  return out && (out.upgrade || p.ovr > out.x.ovr) ? out : null;
+}
+// 签不进来时，挡住他的人（替补里最弱、但比他强的那个）
+function signBlocker(p) {
+  const out = E.signTarget(run.team, p, coreNames(), bondTeamOf);
+  return out && !out.upgrade && p.ovr <= out.x.ovr ? out.x : null;
+}
 function bringIn(p) {
   // 开局选的明星不再是核心，也可以被换下（你自己永远不会被换）；队里已有同一个人的弱版本 → 换下那个版本（升级，E.signTarget）
-  const out = E.signTarget(run.team, p, coreNames(), bondTeamOf);
-  if (!out) { toast('没有能换下的人'); return null; }
+  const out = signOut(p);
+  if (!out) { toast('替补都比他强，签进来阵容会变弱'); return null; }
   run.team[out.i] = { ...p };
   run.team = E.arrange(run.team, coreNames(), bondTeamOf);
   return { out: out.x, luck: luckText(addLuck(luckFor(out.x))) };
@@ -833,7 +845,7 @@ function chestStage(stage) {
 // 宝箱推荐：先看签下后首发 5 人总评加起来涨多少（位置缺口优先：中锋只有 80，文班就比乔丹更值），
 // 一样再看整队涨多少（他和被换下的人差多少），再一样就看总评。会把你自己挤下首发的人不算首发提升
 function chestGain(p) {
-  const out = E.signTarget(run.team, p, coreNames(), bondTeamOf); // 同一个人的更强版本：换下旧版本（升级）
+  const out = signOut(p); // 同一个人的更强版本：换下旧版本（升级）；不比被换下的人强：签不了（null）
   if (!out) return null;
   const now = E.arrange(run.team, coreNames(), bondTeamOf);
   const next = [...run.team];
@@ -906,14 +918,16 @@ function chestOpen(stage, sel = null) {
   // 超级明星宝箱（随机 1 人）：翻开就是他，点「签下」直接进队（95+ 翻开时闪一下金光）
   if (o.random && o.players.length === 1) {
     const p = o.players[0];
+    const can = !!signOut(p); // 替补都比他强：不签，换成幸运值（以前照签，会把更强的人换下去）
     drawing = true;
     stage.innerHTML = '';
-    drawCards([p], { host: stage, title: `${c.icon} ${c.name}`, sub: c.desc, done: `签下 ${short(p.name)}` }).then(() => {
+    drawCards([p], { host: stage, title: `${c.icon} ${c.name}`, sub: c.desc, done: can ? `签下 ${short(p.name)}` : `替补都比他强，换成幸运值 +${luckOf(p.ovr)}` }).then(() => {
       drawing = false;
-      const r = bringIn(p);
+      const r = can ? bringIn(p) : null;
+      const lk = r ? '' : luckText(addLuck(luckOf(p.ovr)));
       run.chestOffer = null;
       save();
-      if (r) toast(`签下 ${short(p.name)}，换下 ${short(r.out.name)}${r.luck ? `；${r.luck}` : ''}`);
+      toast(r ? `签下 ${short(p.name)}，换下 ${short(r.out.name)}${r.luck ? `；${r.luck}` : ''}` : `${short(p.name)} 不比你的替补强，${lk || `幸运值 +${luckOf(p.ovr)}`}`);
       drawCenter('frag');
     });
     return;
@@ -931,23 +945,41 @@ function chestOpen(stage, sel = null) {
   }
   const players = o.players.sort((a, b) => b.ovr - a.ovr); // 旧存档里没排序的也按总评从高到低
   const gains = players.map(chestGain);
+  const blockers = players.map((p, i) => (gains[i] ? null : signBlocker(p))); // 签不了的人：被谁挡住（替补里最弱、但比他强的人）
   const rec = chestRec(gains);
-  if (sel === null) sel = rec; // 默认选中推荐的人，点一下「签下」就行
+  if (sel === null) sel = rec !== null ? rec : 0; // 默认选中推荐的人，点一下「签下」就行；谁都签不了就选第一个，下面直接给「换成幸运值」
   const g = sel !== null ? gains[sel] : null;
-  const gainTag = (x) => (!x ? '<small class="cg none">没法换</small>'
+  const gainTag = (x, i) => (!x ? `<small class="cg none">${blockers[i] ? '比替补弱' : '没法换'}</small>`
     : x.start > 0 ? `<small class="cg up">${x.dBond > 0 ? '🔗' : ''}首发 +${x.start}</small>`
       : x.total > 0 ? `<small class="cg bench">替补 +${x.total}</small>` : '<small class="cg none">没提升</small>');
+  const weakest = blockers.find(Boolean); // 替补里最弱的人（谁都签不了时说明用）
+  const selP = sel !== null ? players[sel] : null;
   stage.innerHTML = `<section class="draft-head"><p class="eyebrow">${c.icon} ${c.name}</p><p class="muted small">${c.desc} · 总评从高到低</p></section>
     <div class="mgrid chest-grid">${players.map((p, i) => `<div class="cslot ${sel === i ? 'sel' : ''}" data-i="${i}" role="button" aria-label="选 ${esc(p.name)}">
       ${miniCard(shownAs(p), { sel: sel === i })}
       <small class="c-src">${esc(srcOf(p))}</small>
-      ${rec === i ? '<span class="rec-tag">推荐</span>' : ''}${gainTag(gains[i])}</div>`).join('')}</div>
-    ${rec !== null ? `<p class="chest-rec">💡 推荐 <b>${esc(short(players[rec].name))}</b>：${recText(players[rec], gains[rec])}</p>` : ''}
-    <div class="mp-act">${sel === null ? '<p class="small muted" style="text-align:center">👆 点一名球员</p>'
-      : g ? `<button class="btn btn-gold" id="chestSign">${g.upgrade ? `⬆ 升级 ${esc(short(players[sel].name))}：${g.out.ovr} → ${players[sel].ovr}` : `签下 ${esc(short(players[sel].name))}（${E.POS_LABEL[players[sel].pos]} ${players[sel].ovr}），换下 ${esc(short(g.out.name))}（${g.out.ovr}）`}</button>`
-        : '<p class="small warn" style="text-align:center">没有能换下的人</p>'}</div>
-    ${chestRoster(sel !== null ? players[sel] : null, g)}`;
+      ${rec === i ? '<span class="rec-tag">推荐</span>' : ''}${gainTag(gains[i], i)}</div>`).join('')}</div>
+    ${rec !== null ? `<p class="chest-rec">💡 推荐 <b>${esc(short(players[rec].name))}</b>：${recText(players[rec], gains[rec])}</p>`
+      : `<p class="chest-rec">💡 这一箱的人都不比你替补里最弱的${weakest ? ` ${esc(short(weakest.name))}（${weakest.ovr}）` : '人'}强，签进来阵容会变弱。挑一个换成幸运值吧</p>`}
+    <div class="mp-act">${!selP ? '<p class="small muted" style="text-align:center">👆 点一名球员</p>'
+      : g ? `<button class="btn btn-gold" id="chestSign">${g.upgrade ? `⬆ 升级 ${esc(short(selP.name))}：${g.out.ovr} → ${selP.ovr}` : `签下 ${esc(short(selP.name))}（${E.POS_LABEL[selP.pos]} ${selP.ovr}），换下 ${esc(short(g.out.name))}（${g.out.ovr}）`}</button>
+        <button class="btn btn-ghost" id="chestLuck">不签，换成幸运值 +${luckOf(selP.ovr)}</button>`
+        : `<p class="small warn" style="text-align:center">${!blockers[sel] ? '没有能换下的人'
+          : blockers[sel].ovr > selP.ovr ? `替补里最弱的 ${esc(short(blockers[sel].name))}（${blockers[sel].ovr}）也比 ${esc(short(selP.name))}（${selP.ovr}）强，签进来阵容会变弱`
+            : `${esc(short(selP.name))}（${selP.ovr}）和替补里最弱的 ${esc(short(blockers[sel].name))}（${blockers[sel].ovr}）一样强，换了也没有提升`}</p>
+        <button class="btn btn-gold" id="chestLuck">${esc(short(selP.name))} 换成幸运值 +${luckOf(selP.ovr)}</button>`}</div>
+    ${chestRoster(selP, g)}`;
   stage.querySelectorAll('.cslot').forEach((el) => (el.onclick = () => chestOpen(stage, Number(el.dataset.i))));
+  // 不签：选中的这名球员按段位换成幸运值（和重复抽到的一样：95+ 15、90+ 10、85+ 8）
+  const lb = document.getElementById('chestLuck');
+  if (lb) lb.onclick = () => {
+    const p = players[sel];
+    const lk = luckText(addLuck(luckOf(p.ovr)));
+    run.chestOffer = null;
+    save();
+    toast(lk || `幸运值 +${luckOf(p.ovr)}`);
+    drawCenter('frag');
+  };
   const b = document.getElementById('chestSign');
   if (b) b.onclick = async () => {
     const p = players[sel];
