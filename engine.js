@@ -277,7 +277,7 @@
   // 同一个球员的不同版本（不同赛季 / 球队，比如 76 人詹姆斯 97、热火詹姆斯 99；不同译名也算同一人）：队里只留一张，可以升级
   //   2026-11-26 用户定「同一人只留一张，可升级」——以前抽到另一个版本一律算重复，只能换成幸运值
   const sameOnTeam = (team, p) => team.find((x) => samePlayer(x.name, p.name)) || null;
-  // 新人进队换下谁（10 连抽、宝箱、Boss 卡共用）：
+  // 新人进队换下谁（10 连抽、宝箱共用；Boss 卡 11-29 去掉了）：
   //   队里已经有这个人 → 新卡更强就换下旧版本（upgrade）；不比旧的强 → null（不能签，只能换幸运值）
   //   队里没有这个人 → 照旧换下替补里最弱的（replaceTarget）
   function signTarget(team, incoming, keep = [], bondTeam) {

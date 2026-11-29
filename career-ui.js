@@ -740,21 +740,15 @@ showResult = function (r) {
     ${xpBar()}
     ${luckWin ? `<p class="small" style="color:#9fe3b5;margin:4px 0 0">${luckText(luckWin)}（${run.luck}/${LUCK_MAX}）</p>` : ''}
     ${run.addPts ? `<button class="btn btn-gold" id="levelup">🎯 加点：${run.addPts} 点自由分配</button>` : ''}</section>`);
-  // 打赢五大 Boss：结果横幅下面加一行，并拿到这位 Boss 的球员卡（已经在你队里了就换成幸运值）
+  // 打赢五大 Boss：结果横幅下面加一行，奖励幸运值。
+  //   2026-11-29 用户：「打赢 Boss，球员不会加入球队，不然球队阵容太强了」——以前会发这位 Boss 的球员卡（可以签进队），
+  //   现在不发卡，直接给以前「不要了，换成幸运值」那份幸运值（最后一关打完就通关了，不给）
   const banner = after.querySelector('.result-banner');
   if (r.win && L.boss) {
     banner.insertAdjacentHTML('beforeend', `<p class="boss-beat">👑 你击败了五大 Boss 之「${L.boss.glyph}」${esc(E.bossName(L.boss))}！</p>`);
-    const card = bossCardOf(lvIdx);
-    if (lvIdx >= TOTAL - 1) { /* 最后一关打完就通关了，Boss 卡没用，不发 */ }
-    else if (dupBlocked(card)) { // 队里已经有他、而且不比 Boss 卡弱；队里是他更弱的版本就照常发卡（签下即升级）
-      const lk = luckText(addLuck(BOSS_CARD_LUCK));
-      banner.insertAdjacentHTML('beforeend', `<p class="small muted">${esc(short(card.name))} 已经在你队里，Boss 卡换成 ${lk || `幸运值 +${BOSS_CARD_LUCK}`}</p>`);
-    } else {
-      run.bossCards = [...(run.bossCards || []), lvIdx];
-      const btn = `<button class="btn btn-gold boss-card-btn pop" id="toBossCard">👑 领取 Boss 球员卡：${esc(card.name)}（${L.year}）</button>`;
-      const db0 = document.getElementById('draw');
-      if (db0) db0.insertAdjacentHTML('beforebegin', btn); else after.insertAdjacentHTML('beforeend', btn);
-      document.getElementById('toBossCard').onclick = () => go(bossCardPage);
+    if (lvIdx < TOTAL - 1) {
+      const lk = luckText(addLuck(BOSS_LUCK));
+      banner.insertAdjacentHTML('beforeend', `<p class="small boss-luck">Boss 战奖励：${lk || `幸运值 +${BOSS_LUCK}`}</p>`);
     }
     save();
   }
@@ -782,7 +776,7 @@ const drawLabel = () => [run.draws ? `10 连抽 ×${run.draws}` : '', run.passiv
 //   以前输球后有「传奇选秀大会」挑 1 人、宝箱候选里也有他们；现在选秀页删了，宝箱也不出，drafts.js 不再加载。
 //   老存档里已经签下的选秀球员照旧留在队里（卡片来历靠 p.draft 显示「'03 选秀 #5」）
 const shuffleArr = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-// 新人进队（宝箱、Boss 卡共用）：换下同位置最弱的；同位置没人能换，就换替补席最弱的——
+// 新人进队（宝箱用；以前 Boss 卡也用，11-29 去掉了）：换下同位置最弱的；同位置没人能换，就换替补席最弱的——
 // 2026-11-19 起替补不看位置：他加进来排好首发后，替补里总评最低的人被换下（E.replaceTarget）。被换下的人变成幸运值
 function bringIn(p) {
   // 开局选的明星不再是核心，也可以被换下（你自己永远不会被换）；队里已有同一个人的弱版本 → 换下那个版本（升级，E.signTarget）
@@ -1343,7 +1337,6 @@ hub = function () {
   const pas = (run.passives || []).filter((k) => E.PASSIVES[k]); // 老存档里可能有已删掉的被动
   // 待办：点一下直接去对应页面（底部导航上也有红点）
   const todo = [
-    (run.bossCards || []).length ? ['bosscard', '👑', `Boss 球员卡${run.bossCards.length > 1 ? ` ×${run.bossCards.length}` : ''}`] : null,
     run.addPts ? ['pts', '🎯', `${run.addPts} 能力点待分配`] : null,
     run.signing ? ['cards', '✍️', '10 连抽待签约'] : run.draws ? ['cards', '🃏', `10 连抽 ×${run.draws}`] : null,
     chestReady() || run.chestOffer ? ['frag', '🎁', run.chestOffer ? '宝箱待挑人' : `宝箱 ×${chestReady()}`] : null,
@@ -1403,7 +1396,7 @@ hub = function () {
     toast(`你进入首发，${short(out.name)}去替补席`);
     go(hub);
   };
-  const TODO_PAGE = { bosscard: () => go(bossCardPage), pts: () => go(pointsPage), cards: () => go(cardsPage, 'cards'), frag: () => go(cardsPage, 'frag'), medal: () => go(medalPage) };
+  const TODO_PAGE = { pts: () => go(pointsPage), cards: () => go(cardsPage, 'cards'), frag: () => go(cardsPage, 'frag'), medal: () => go(medalPage) };
   app.querySelectorAll('[data-todo]').forEach((b) => (b.onclick = TODO_PAGE[b.dataset.todo]));
   document.getElementById('play').onclick = () => go(match);
   document.getElementById('toTeam').onclick = () => go(myTeam);
@@ -1482,43 +1475,9 @@ function tauntCard(L, r) {
   return `<section class="taunt pop${L.boss ? ' boss' : ''}"><div class="tt-av">${Avatar.avatarSVG(p)}</div>
     <div class="tt-bubble"><b>${esc(who)}</b><p>“${esc(text)}”</p></div></section>`;
 }
-// ---------- 打赢五大 Boss：拿到这位 Boss 的球员卡（那一年的版本），可以签下，也可以换成幸运值 ----------
-const BOSS_CARD_LUCK = 15;
-function bossCardOf(idx) {
-  const L = E.LEVELS[idx];
-  return { ...bossPlayer(L) };
-}
-function bossCardPage() {
-  const list = run.bossCards || [];
-  if (!list.length) { go(hub); return; }
-  const idx = list[0], L = E.LEVELS[idx], b = L.boss, p = bossCardOf(idx);
-  const g = chestGain(p);
-  app.innerHTML = `${statusBar()}
-    <section class="draft-head pop"><p class="eyebrow">👑 击败五大 Boss 之「${b.glyph}」</p>
-      <h2>${esc(E.bossName(b))}愿意加入你</h2>
-      <p class="muted small">${L.year} ${esc(L.team)}版本 · ${g && g.upgrade ? `队里已有${esc(short(g.out.name))}（${g.out.ovr}），签下就升级成这个版本` : '签下后换下替补里最弱的人'}</p></section>
-    <div class="boss-card">${tallCard(shownAs(p))}</div>
-    ${g ? `<p class="chest-rec">💡 ${recText(p, g)}</p>` : '<p class="small warn" style="text-align:center">没有能换下的人</p>'}
-    ${g ? `<button class="btn btn-gold" id="bcSign">${g.upgrade ? `⬆ 升级 ${esc(short(p.name))}：${g.out.ovr} → ${p.ovr}` : `签下 ${esc(short(p.name))}（${E.POS_LABEL[p.pos]} ${p.ovr}），换下 ${esc(short(g.out.name))}（${g.out.ovr}）`}</button>` : ''}
-    <button class="btn btn-ghost" id="bcSkip">不要了，换成幸运值 +${BOSS_CARD_LUCK}</button>`;
-  setNav('play');
-  const next = () => { run.bossCards = (run.bossCards || []).slice(1); save(); };
-  const s = document.getElementById('bcSign');
-  if (s) s.onclick = () => {
-    const r = bringIn(p);
-    if (!r) return;
-    next();
-    toast(`${short(p.name)} 加入！换下 ${short(r.out.name)}（${r.out.ovr}）${r.luck ? `；${r.luck}` : ''}`);
-    walkout(p).then(() => go(run.bossCards.length ? bossCardPage : hub));
-  };
-  document.getElementById('bcSkip').onclick = () => {
-    next();
-    const lk = luckText(addLuck(BOSS_CARD_LUCK));
-    save();
-    toast(lk || `幸运值 +${BOSS_CARD_LUCK}`);
-    go(run.bossCards.length ? bossCardPage : hub);
-  };
-}
+// ---------- 打赢五大 Boss 的奖励：幸运值 ----------
+//   2026-11-29 以前是这位 Boss 的球员卡（bossCardPage，可以签进队或换成幸运值 +15），用户嫌阵容太强，去掉了，只留幸运值
+const BOSS_LUCK = 15;
 // ---------- 阵容页：首发 5 人、替补 7 人一屏看全（小卡片，不用左右滑），点一名看详情，再点另一名互换 ----------
 const _myTeam = myTeam;
 myTeam = function () {
@@ -1556,7 +1515,7 @@ myTeam = function () {
 
 // ---------- 底部导航：比赛 / 阵容 / 加点 / 抽卡 / 勋章，随时切换；有待处理的事显示红色数字 ----------
 const NAV = [
-  { k: 'play', ic: '🏀', t: '比赛', page: () => hub, n: () => ((run.bossCards || []).length ? '!' : 0) },
+  { k: 'play', ic: '🏀', t: '比赛', page: () => hub, n: () => 0 },
   { k: 'team', ic: '👥', t: '阵容', page: () => myTeam, n: () => 0 },
   { k: 'pts', ic: '🎯', t: '加点', page: () => pointsPage, n: () => run.addPts || 0 },
   { k: 'cards', ic: '🃏', t: '抽卡', page: () => cardsPage, n: () => (run.draws || 0) + chestReady() + (run.signing || run.chestOffer ? 1 : 0) },
@@ -2118,9 +2077,8 @@ body.has-nav .sticky-cta{bottom:calc(74px + env(safe-area-inset-bottom))}
 .tt-bubble::before{content:"";position:absolute;left:-7px;top:50%;width:12px;height:12px;background:inherit;border-left:inherit;border-bottom:inherit;transform:translateY(-50%) rotate(45deg)}
 .tt-bubble b{font-size:12px;color:#FF8A7A}.taunt.boss .tt-bubble b{color:#FFD54A}
 .tt-bubble p{margin:2px 0 0;font-size:15px;font-weight:700;line-height:1.5;color:#fff}
-/* Boss 球员卡 */
-.boss-card{display:flex;justify-content:center}.boss-card .tcard{flex:0 0 46%;max-width:200px;box-shadow:0 0 0 2px #FFD54A,0 0 30px rgba(255,213,74,.4)}
-.boss-card-btn{background:linear-gradient(180deg,#FFE08A,#F2B13A 55%,#D98A1A)}
+/* 打赢 Boss 的幸运值奖励（2026-11-29 起不再发 Boss 球员卡） */
+.boss-luck{margin:4px 0 0;color:#9fe3b5}
 .bb-skill{font-size:12px!important;color:#FFC2B8!important;margin-top:2px}
 .boss-beat{margin-top:6px;font-family:var(--display);font-size:18px;color:#FFD54A;text-shadow:0 0 14px rgba(255,213,74,.5)}
 .boss-banner{position:relative;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;overflow:hidden;background:linear-gradient(100deg,rgba(255,213,74,.22),rgba(242,140,40,.06) 60%,transparent);border:1px solid rgba(255,213,74,.55)}
@@ -2286,6 +2244,13 @@ if (run && run.career && (run.frags || run.fragOffer)) {
   delete run.frags;
   delete run.fragOffer;
   addLuck(pts);
+  save();
+}
+// 2026-11-29 打赢 Boss 不再发球员卡：老存档里还没领的 Boss 卡，每张照以前「不要了」的做法换成幸运值；已经签进队的 Boss 照旧留在队里
+if (run && run.career && Array.isArray(run.bossCards) && run.bossCards.length) {
+  const n = run.bossCards.length;
+  delete run.bossCards;
+  addLuck(BOSS_LUCK * n);
   save();
 }
 // 旧存档里的冠军球员（10 连抽签来的）统一成生涯固定总评（比如汤普森 94 → 95）
