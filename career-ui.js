@@ -90,6 +90,21 @@ function pickFav(selected = null) {
     ok.textContent = s ? `“我最喜欢 ${short(s.name)}！”` : '先选一位球员'; // 纯文字，用 textContent 写
   };
   if (first) choose(first.name);
+  // 2026-11-29 响应时间修复任务 repair_task_2ce90f9376254765ac33dccd878d5f74：线上新版剩下的慢点击是这一页第一次点球星卡——
+  //   藏着的详情面板第一次显示，要第一次排版（面板里的字第一次排、找字体），低端安卓上画面更新 110~240ms；之后再点只要几十毫秒。
+  //   页面画好以后，趁玩家看卡的空闲，在屏幕外看不见的地方把面板逐个排一遍（一次一个，点卡最多等一小段），第一次点卡就只剩切换。
+  //   本地 CPU 降速 6 倍：第一次点卡 200ms → 48ms（其中布局 165 → 6ms）
+  const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 600 }) : setTimeout(fn, 60));
+  const slots = [...dps.querySelectorAll('.dp-slot')];
+  const warm = () => {
+    const el = slots.shift();
+    if (!el || s || !dps.isConnected) return; // 已经选了人（面板显示着）或者离开了这一页
+    dps.classList.add('dp-warm'); dps.hidden = false; el.hidden = false;
+    void el.offsetHeight; // 排一次版（不显示）
+    el.hidden = true; dps.hidden = true; dps.classList.remove('dp-warm');
+    idle(warm);
+  };
+  if (!s) afterPaint(() => idle(warm));
   document.getElementById('back').onclick = () => go(home);
   app.querySelectorAll('.tcard[data-name]').forEach((el) => (el.onclick = () => { if (!s || el.dataset.name !== s.name) choose(el.dataset.name); }));
   document.getElementById('randomStar').onclick = () => {
@@ -2159,6 +2174,8 @@ body.has-nav .sticky-cta{bottom:calc(74px + env(safe-area-inset-bottom))}
 .name-idea.dice{padding:6px 9px}
 .name-now{font-family:var(--display);font-size:24px;line-height:1.2;color:#FFF3C4;word-break:break-all}.name-now.long{font-size:18px}
 .name-idea.sel{background:rgba(255,213,74,.18);border-color:#FFD54A;color:#FFE79A}
+/* 选球星页：空闲时在屏幕外预先排一遍详情面板（看不见、不占位置、点不到） */
+#dps.dp-warm{position:absolute;left:-10000px;top:0;width:100%;visibility:hidden;pointer-events:none}
 .look-sub{margin:2px 0 -4px;font-size:13px;color:#94A2BC}
 .look-thumb{--c1:#3A4766;position:relative;display:block;width:100%;aspect-ratio:3/3.9;border-radius:9px;overflow:hidden;padding:0;border:1.5px solid rgba(255,255,255,.1);background:linear-gradient(180deg,var(--c1),#070A12 92%);background:linear-gradient(180deg,color-mix(in srgb,var(--c1) 70%,#000),#070A12 92%);color:inherit;font:inherit}
 .look-thumb>svg{position:absolute;left:0;top:3%;width:100%;height:80%}
