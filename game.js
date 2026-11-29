@@ -694,6 +694,9 @@ function lineup() {
 
 /* ---------- 关卡大厅 ---------- */
 function hub() {
+  // 30 关已经全通：没有下一关了，直接去通关结算。2026-11-29 用户：「挑战结束后没有结算页面，卡在勋章的页面出不去了」——
+  //   以前打完最后一关、没点「登顶」就去了别的页面，回「比赛」时读不到第 31 关、报错停在原页，重新打开点「继续」也一样
+  if (run.level >= TOTAL) return endScreen(true);
   const L = E.LEVELS[run.level];
   const mine = myPower();
   const p = winChance(mine - L.power);
@@ -854,6 +857,7 @@ function sweepDupes(s) {
 /* ---------- 比赛 ---------- */
 let timer = null;
 function match() {
+  if (run.level >= TOTAL) return endScreen(true); // 已经全通（同 hub）
   const L = E.LEVELS[run.level];
   setStage(L);
   const bd = bondOf(run.team);

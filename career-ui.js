@@ -739,7 +739,7 @@ showResult = function (r) {
     <p class="small muted">单场最高：${st.hi.pts} 分 · ${st.hi.reb} 板 · ${st.hi.ast} 助　|　总评 ${me.ovr}/${C.OVR_MAX}</p>
     ${xpBar()}
     ${luckWin ? `<p class="small" style="color:#9fe3b5;margin:4px 0 0">${luckText(luckWin)}（${run.luck}/${LUCK_MAX}）</p>` : ''}
-    ${run.addPts ? `<button class="btn btn-gold" id="levelup">🎯 加点：${run.addPts} 点自由分配</button>` : ''}</section>`);
+    ${run.addPts && run.level < TOTAL ? `<button class="btn btn-gold" id="levelup">🎯 加点：${run.addPts} 点自由分配</button>` : ''}</section>`);
   // 打赢五大 Boss：结果横幅下面加一行，奖励幸运值。
   //   2026-11-29 用户：「打赢 Boss，球员不会加入球队，不然球队阵容太强了」——以前会发这位 Boss 的球员卡（可以签进队），
   //   现在不发卡，直接给以前「不要了，换成幸运值」那份幸运值（最后一关打完就通关了，不给）
@@ -751,6 +751,12 @@ showResult = function (r) {
       banner.insertAdjacentHTML('beforeend', `<p class="small boss-luck">Boss 战奖励：${lk || `幸运值 +${BOSS_LUCK}`}</p>`);
     }
     save();
+  }
+  // 打完最后一关：结果最上面放「查看通关结算」（以前只有数据表最下面一个「登顶！查看战绩」，容易点底部导航去了别的页面，
+  //   回来又进不了结算——2026-11-29 用户：「挑战结束后没有结算页面」）
+  if (r.win && run.level >= TOTAL) {
+    after.insertAdjacentHTML('afterbegin', `<button class="btn btn-gold lose-draw-btn pop" id="champTop">🏆 ${TOTAL} 关全通！查看通关结算</button>`);
+    document.getElementById('champTop').onclick = () => go(champion);
   }
   // 输了：对面嘲讽一句（Boss 是专属台词），放在「惜败」下面
   if (!r.win) banner.insertAdjacentHTML('afterend', tauntCard(L, r));
@@ -1347,7 +1353,7 @@ function allocPanel(host, opts = {}) {
 // 2026-11-19 重新排版：加点、抽卡、勋章挪到底部导航的单独页面，这里只留比赛相关的
 const _hub = hub;
 hub = function () {
-  if (!run.career) return _hub();
+  if (!run.career || run.level >= TOTAL) return _hub(); // 30 关全通：_hub 直接去通关结算
   const me = run.team.find((p) => p.isMe);
   if (!me) return _hub();
   growInit(me);
@@ -1714,7 +1720,8 @@ const HOT_TOPICS = [
 // 用户 11-19 再改：首页先是挑战介绍（围绕你自己创建的球员，搭档球星只是其中一步），点「开始挑战」直接进中场投篮
 home = function () {
   const rec = best ? (best >= TOTAL ? `${TOTAL} 关全通 🏆 你就是王朝终结者` : `闯到第 ${best} 关`) : '还没有（嘴上夺冠的不算）';
-  const where = run && (run.career && !run.story ? '新秀赛季' : `第 ${run.level + 1} / ${TOTAL} 关`);
+  const done = !!run && run.level >= TOTAL; // 30 关已经全通（结算页没看就离开了）
+  const where = run && (done ? '已通关 · 查看结算' : run.career && !run.story ? '新秀赛季' : `第 ${run.level + 1} / ${TOTAL} 关`);
   app.innerHTML = `
     <section class="home-hero pop">
       <h1 class="hh-title"><span>诸神</span><b>黄昏</b></h1>
@@ -1733,7 +1740,7 @@ home = function () {
     <p class="home-foot">数据来自虎扑 · 评分纯属娱乐，不服来辩<br>输了别去步行街骂我，通关记得回来晒图</p>
     ${run ? `<button class="link-btn home-restart" id="new">重新开始（会清掉当前进度）</button>` : ''}
     <div class="home-cta">
-      ${run ? `<button class="btn btn-primary btn-big" id="resume">继续挑战<small>${where}</small></button>` : `<button class="btn btn-primary btn-big" id="new">开始挑战<small>别吵了，球场上见</small></button>`}
+      ${run ? `<button class="btn btn-primary btn-big" id="resume">${done ? '🏆 查看通关结算' : '继续挑战'}<small>${where}</small></button>` : `<button class="btn btn-primary btn-big" id="new">开始挑战<small>别吵了，球场上见</small></button>`}
     </div>`;
   // 热议话题每 3.6 秒换一个；Boss 嘲讽每 4 秒换一位，点了哪位就停在他（离开首页后计时器自己停）
   const hotQ = document.getElementById('hotQ');
@@ -1761,7 +1768,10 @@ home = function () {
   }, 4000);
   hbs.forEach((el, i) => (el.onclick = () => { clearInterval(st); speak(i); }));
   // 老存档里没签完的那一抽（以前要进签约页点「签约完成」）：继续时直接签完，结果在抽卡页显示
-  if (run) document.getElementById('resume').onclick = () => { const had = !!run.signing; finishSigning(true); go(had ? cardsPage : run.career && !run.story ? seasonStory : hub, 'cards'); };
+  if (run) document.getElementById('resume').onclick = () => {
+    if (done) { go(champion); return; }
+    const had = !!run.signing; finishSigning(true); go(had ? cardsPage : run.career && !run.story ? seasonStory : hub, 'cards');
+  };
   const nb = document.getElementById('new');
   let sure = !run; // 有存档：第一次点只是提醒，再点一次才清档
   nb.onclick = () => {
