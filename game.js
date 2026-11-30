@@ -699,8 +699,9 @@ function hub() {
   if (run.level >= TOTAL) return endScreen(true);
   const L = E.LEVELS[run.level];
   const mine = myPower();
-  const p = winChance(mine - L.power);
-  const total = mine + L.power;
+  const oppP = E.bossPower(run.level, mine); // Boss 关跟着你变强（11-30）；普通关就是 L.power
+  const p = winChance(mine - oppP);
+  const total = mine + oppP;
   app.innerHTML = `
     ${statusBar()}
     <div class="ladder" aria-label="关卡进度">
@@ -721,7 +722,7 @@ function hub() {
         <div><b>${fmt1(L.raw)}</b><span>对手阵容</span></div>
         <div><b>${L.boost >= 0 ? '+' : ''}${fmt1(L.boost)}</b><span>${run.level === TOTAL - 1 ? '72 胜光环' : L.boost < 0 ? '赛季初状态' : '状态加成'}</span></div>
         ${L.bond ? `<div class="bond-stat"><b>+${fmt1(L.bondPower)}</b><span>🔗 羁绊</span></div>` : ''}
-        <div><b>${fmt1(L.power)}</b><span>对手实力</span></div>
+        <div><b>${fmt1(oppP)}</b><span>对手实力</span></div>
       </div>
       ${L.bond ? `<p class="small bond-opp">🔗 Boss 羁绊：${esc(short(L.team))}首发 5 人同队，首发 5 人能力各 +${L.bond}（${L.roster.slice(0, 5).map((x) => `${esc(short(x.name))} ${x.ovr + L.bond}`).join('、')}）</p>` : ''}
     </section>
@@ -730,7 +731,7 @@ function hub() {
       <div class="spread"><span>你的实力 <b class="num">${fmt1(mine)}</b></span><span class="muted small">阵容 ${fmt1(teamAvg(run.team))} + 默契 ${fmt1(E.chemistry(run.wins))}${bondOf(run.team).bonus ? ` + 羁绊 ${fmt1(bondPowerOf(run.team))}` : ''}</span></div>
       <p class="small bond-line ${bondOf(run.team).bonus ? 'on' : ''}">${bondLine(bondOf(run.team))}</p>
       <div class="meter">
-        <div class="bar"><div class="me" style="width:${(mine / total) * 100}%"></div><div class="them" style="width:${(L.power / total) * 100}%"></div></div>
+        <div class="bar"><div class="me" style="width:${(mine / total) * 100}%"></div><div class="them" style="width:${(oppP / total) * 100}%"></div></div>
         <div class="spread small"><span style="color:var(--accent)">你</span><span>预计胜率 <b class="num">${L.boss ? '？' : `${Math.round(p * 100)}%`}</b></span><span class="muted">${esc(short(L.team))}</span></div>
       </div>
     </section>

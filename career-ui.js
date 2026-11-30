@@ -763,7 +763,12 @@ showResult = function (r) {
     banner.insertAdjacentHTML('beforeend', `<p class="boss-beat">👑 你击败了五大 Boss 之「${L.boss.glyph}」${esc(E.bossName(L.boss))}！</p>`);
     if (lvIdx < TOTAL - 1) {
       const lk = luckText(addLuck(BOSS_LUCK));
-      banner.insertAdjacentHTML('beforeend', `<p class="small boss-luck">Boss 战奖励：${lk || `幸运值 +${BOSS_LUCK}`}</p>`);
+      // 11-30：打赢 Boss 回 1 条命（最多 LIVES 条）——Boss 变难了（跟着你变强、技能、克制勋章），打过去就回血
+      const heal = run.lives < LIVES;
+      if (heal) run.lives++;
+      banner.insertAdjacentHTML('beforeend', `<p class="small boss-luck">Boss 战奖励：${lk || `幸运值 +${BOSS_LUCK}`}</p><p class="small boss-luck">${heal ? `❤️ 恢复 1 条命（现在 ${run.lives} 条）` : `❤️ 命是满的（${run.lives} 条）`}</p>`);
+      const hs = document.querySelector('.status .hearts'); // 比赛页顶上的红心跟着加一颗
+      if (heal && hs) hs.outerHTML = hearts();
     }
     save();
   }
@@ -1015,7 +1020,7 @@ function chestOpen(stage, sel = null) {
 }
 // ---------- 被动技能勋章：单独一页，3 枚勋章一键解锁，三选一（每枚普通 70%、传奇 30%，见 career.js 的 LEGEND_PASSIVE_RATE） ----------
 const PASSIVE_ICON = {
-  tmac: '⏱️', jordan: '😈', lebron: '👑', magic: '🎩', diesel: '🦈',
+  tmac: '⏱️', jordan: '😈', lebron: '👑', magic: '🎩', diesel: '🦈', duncan: '🗿',
   klay: '💦', kobe: '🐍', manu: '🗡️', ai: '🔀', cp3: '🧠', pippen: '🛡️', mutombo: '⛰️', rodman: '🦖', shaq: '📮', rose: '🌹', carter: '🚀',
 };
 // 未解锁 = 暗色金属 + 问号；普通 = 银色齿边勋章 + 橙蓝绶带；传奇 = 金色星芒勋章 + 红金绶带
@@ -1385,7 +1390,8 @@ hub = function () {
   const canPromote = mi >= 5 && si >= 0 && same.length && me.ovr >= Math.max(...same.map((p) => p.ovr));
   const L = E.LEVELS[run.level];
   setStage(L); // 背景光换成这一关对手的队色
-  const mine = myPower(), pWin = winChance(mine - L.power), total = mine + L.power;
+  // Boss 跟着你变强（11-30）：显示的对手实力用 E.bossPower（不含 50% 发动的技能）
+  const mine = myPower(), opp = E.bossPower(run.level, mine), up = opp - L.power, pWin = winChance(mine - opp), total = mine + opp;
   const bd = bondOf(run.team), team = withBond(run.team), meB = team.find((p) => p.isMe);
   const pas = (run.passives || []).filter((k) => E.PASSIVES[k]); // 老存档里可能有已删掉的被动
   // 待办：点一下直接去对应页面（底部导航上也有红点）
@@ -1415,7 +1421,7 @@ hub = function () {
         <h2>${L.year} ${esc(L.team)}</h2>
         <span class="small" style="color:var(--gold)">${esc(L.tag)}</span>
       </div>
-      ${L.boss ? bossBanner(L) : ''}
+      ${L.boss ? bossBanner(L, pas) : ''}
       <div class="vs-label"><span>对手首发</span><small>首发均分 ${fmt1(starterAvg(oppFive))}</small></div>
       <div class="mgrid">${oppFive.map((x) => miniCard(x)).join('')}</div>
       <details class="opp-bench"><summary class="muted small">对手替补 7 人（均分 ${fmt1(benchAvg(L.roster))}）</summary>
@@ -1424,7 +1430,8 @@ hub = function () {
         <div><b>${fmt1(L.raw)}</b><span>对手阵容</span></div>
         <div><b>${L.boost >= 0 ? '+' : ''}${fmt1(L.boost)}</b><span>${run.level === TOTAL - 1 ? '72 胜光环' : L.boost < 0 ? '赛季初状态' : '状态加成'}</span></div>
         ${L.bond ? `<div class="bond-stat"><b>+${fmt1(L.bondPower)}</b><span>🔗 羁绊</span></div>` : ''}
-        <div><b>${fmt1(L.power)}</b><span>对手实力</span></div>
+        ${up > 0.05 ? `<div class="bond-stat"><b>+${fmt1(up)}</b><span>📼 针对你</span></div>` : ''}
+        <div><b>${fmt1(opp)}</b><span>对手实力</span></div>
       </div>
       ${L.bond ? `<p class="small bond-opp">🔗 Boss 羁绊：${esc(short(L.team))}首发 5 人同队，首发 5 人能力各 +${L.bond}</p>` : ''}
       <div class="vs-label"><span>你的首发</span><button class="link-btn" id="toTeam">调整阵容 ›</button></div>
@@ -1433,7 +1440,7 @@ hub = function () {
       ${missingNote(run.team)}
       <div class="spread"><span>你的实力 <b class="num">${fmt1(mine)}</b></span><span class="muted small">阵容 ${fmt1(teamAvg(run.team))} + 默契 ${fmt1(E.chemistry(run.wins))}${bd.bonus ? ` + 羁绊 ${fmt1(bondPowerOf(run.team))}` : ''}</span></div>
       <div class="meter">
-        <div class="bar"><div class="me" style="width:${(mine / total) * 100}%"></div><div class="them" style="width:${(L.power / total) * 100}%"></div></div>
+        <div class="bar"><div class="me" style="width:${(mine / total) * 100}%"></div><div class="them" style="width:${(opp / total) * 100}%"></div></div>
         <div class="spread small"><span style="color:var(--accent)">你</span><span>预计胜率 <b class="num">${L.boss ? '？' : `${Math.round(pWin * 100)}%`}</b></span><span class="muted">${esc(short(L.team))}</span></div>
       </div>
       <button class="btn btn-primary sticky-cta" id="play">开始比赛</button>
@@ -1459,12 +1466,18 @@ hub = function () {
 };
 // Boss 关的横幅：大字「魔 / 鲨 / 皇 / 佛 / 神」+ 坐镇的球星 + 专属技能
 const bossPlayer = (L) => L.roster.find((x) => x.name === L.boss.star) || L.roster[0];
-function bossBanner(L) {
+// 11-30 加两行：Boss 跟着你变强（实力至少是你 − gap），本尊克制同名传奇勋章（你戴着那枚时写出来）
+const bossGapText = (g) => (g > 0 ? `最多只比你弱 ${g}` : g === 0 ? '至少和你一样强' : `至少比你强 ${-g}`);
+function bossBanner(L, pas = []) {
   const b = L.boss, p = bossPlayer(L);
+  const ban = b.counter && E.PASSIVES[b.counter];
   return `<div class="boss-banner"><span class="bb-glyph">${b.glyph}</span>
     <div class="bb-av">${Avatar.avatarSVG(p)}</div>
     <div class="bb-info"><b>五大 Boss 之「${b.glyph}」</b><span>${b.nick} · ${esc(b.star)} 坐镇</span>
-      <span class="bb-skill">⚡ 技能【${esc(b.skill.name)}】${esc(b.skill.desc)}</span></div></div>`;
+      <span class="bb-skill">⚡ 技能【${esc(b.skill.name)}】${esc(b.skill.desc)}</span>
+      <span class="bb-skill">📼 有备而来：研究过你的录像，实力${bossGapText(E.bossGapOf(L.index))}</span>
+      ${ban ? `<span class="bb-skill">🚫 本尊在此：你的传奇勋章「${esc(ban.name)}」这场不会发动${pas.includes(b.counter) ? '' : '（你还没有这枚）'}</span>` : ''}
+      <span class="bb-skill">❤️ 打赢恢复 1 条命</span></div></div>`;
 }
 const buzz = (pattern) => { try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) { /* 有的浏览器不让震 */ } };
 // Boss 登场特效：全屏压暗，巨大的「魔 / 鲨 / 皇 / 佛 / 神」砸下来，球星头像、名字、技能依次亮出；3 秒后或点屏幕开始比赛

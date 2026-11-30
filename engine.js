@@ -343,23 +343,30 @@
   //   魔术师（1987 湖人）→ 奥尼尔（2001 湖人，季后赛 15 胜 1 负）→ 詹姆斯（2016 骑士，1 比 3 大逆转）→ 邓肯（2003 马刺）→ 乔丹（1996 公牛，72 胜）
   //   难度照样一关比一关强（每关 +0.5），和是哪支队无关
   // 每位 Boss 有专属技能（skill，真的改比赛结果，大厅横幅里写明）和挑战失败时的嘲讽（taunts，随机一句）
+  // 2026-11-30 用户：Boss 关加难度——
+  //   ① 每个 Boss 的技能每场 50% 概率发动（BOSS_SKILL_RATE；以前魔、鲨、佛一直生效，皇六成，神满足条件就发动）
+  //   ② Boss 跟着你变强（BOSS_GAP）：Boss 实力至少是「你的实力 − gap」，魔 2、鲨 1、皇 0、佛 −1（比你强 1）、神 −2（比你强 2）
+  //   ③ 本尊克制同名传奇勋章（counter）：Boss 在场，你那枚同名勋章这场不发动；邓肯 11-30 新加了自己的传奇勋章「大基本功」
+  //   ④ 打赢 Boss 回 1 条命（career-ui.js 的 showResult）
   const BOSSES = [
-    { year: 1987, team: '洛杉矶', key: 'mo', glyph: '魔', nick: '魔术师', star: '魔术师约翰逊',
-      skill: { key: 'showtime', name: 'Showtime', desc: '洛杉矶快攻如潮：对手实力 +2' },
+    { year: 1987, team: '洛杉矶', key: 'mo', glyph: '魔', nick: '魔术师', star: '魔术师约翰逊', counter: 'magic',
+      skill: { key: 'showtime', name: 'Showtime', desc: '每场 50% 发动：洛杉矶快攻如潮，对手实力 +2' },
       taunts: ['这就是 Showtime，回去多看看录像吧。', '孩子，球是用来传的，不是用来送的。', '你跑得过我的快攻吗？显然不能。'] },
-    { year: 2001, team: '洛杉矶', key: 'sha', glyph: '鲨', nick: '大鲨鱼', star: '沙奎尔·奥尼尔',
-      skill: { key: 'paint', name: '篮下统治', desc: '你的篮板 -25%，对手实力 +1.5' },
+    { year: 2001, team: '洛杉矶', key: 'sha', glyph: '鲨', nick: '大鲨鱼', star: '沙奎尔·奥尼尔', counter: 'diesel',
+      skill: { key: 'paint', name: '篮下统治', desc: '每场 50% 发动：你的篮板 -25%，对手实力 +1.5' },
       taunts: ['篮下是我的地盘，回去多吃两碗饭再来。', '想挡我？先去健身房举两年铁。', '我罚球是不准，但打你够了。'] },
-    { year: 2016, team: '克利夫兰', key: 'huang', glyph: '皇', nick: '小皇帝', star: '勒布朗·詹姆斯',
-      skill: { key: 'comeback', name: '1 比 3 逆转', desc: '克利夫兰落后 5 分以内时，第四节有六成机会反扑 +3~6 分' },
+    { year: 2016, team: '克利夫兰', key: 'huang', glyph: '皇', nick: '小皇帝', star: '勒布朗·詹姆斯', counter: 'lebron',
+      skill: { key: 'comeback', name: '1 比 3 逆转', desc: '每场 50% 发动：克利夫兰落后 5 分以内时，第四节反扑 +3~6 分' },
       taunts: ['1 比 3 我都能翻，你这点分差算什么？', '这一场，是送给克利夫兰的。', '别急着庆祝，比赛有四节。'] },
-    { year: 2003, team: '圣安东尼奥', key: 'fo', glyph: '佛', nick: '石佛', star: '蒂姆·邓肯',
-      skill: { key: 'rock', name: '稳如磐石', desc: '比赛波动减半，很难爆冷；对手实力 +0.5' },
+    { year: 2003, team: '圣安东尼奥', key: 'fo', glyph: '佛', nick: '石佛', star: '蒂姆·邓肯', counter: 'duncan',
+      skill: { key: 'rock', name: '稳如磐石', desc: '每场 50% 发动：比赛波动减半，很难爆冷；对手实力 +0.5' },
       taunts: ['未来是你的，但不是现在。', '基本功，才是篮球。', '打板进了，也算两分。'] },
-    { year: 1996, team: '芝加哥', key: 'shen', glyph: '神', nick: '篮球之神', star: '迈克尔·乔丹',
-      skill: { key: 'lastshot', name: '最后一投', desc: '你只领先 1~3 分时，乔丹会在最后几秒绝杀' },
+    { year: 1996, team: '芝加哥', key: 'shen', glyph: '神', nick: '篮球之神', star: '迈克尔·乔丹', counter: 'jordan',
+      skill: { key: 'lastshot', name: '最后一投', desc: '每场 50% 发动：你只领先 1~3 分时，乔丹会在最后几秒绝杀' },
       taunts: ['72 胜都没人拦得住，你也一样。', '我记住你了。下次，还是我赢。', '最后一投，永远交给我。'] },
   ];
+  const BOSS_SKILL_RATE = 0.5;
+  const BOSS_GAP = [2, 1, 0, -1, -2]; // 按 BOSSES 的顺序：魔 鲨 皇 佛 神
   const BOSS_SLOTS = [5, 11, 17, 23, 29]; // 第 6、12、18、24、30 关（按上面的顺序）
   const bossTeams = BOSSES.map((b) => CHAMPIONS.find((c) => c.year === b.year && c.team === b.team));
   // 第 1 关固定卫冕冠军；Boss 放在固定的关；其余按阵容实力从弱到强
@@ -394,6 +401,15 @@
     const power = base - ease(i) + bondP; // 对手实力已经算上羁绊
     LEVELS.push({ ...c, index: i, raw, power, bond, bondPower: bondP, boost: power - raw - bondP, era: `${c.year} 总冠军`, boss: bossOf(i) });
   });
+  // Boss 跟着你变强（11-30）：这一关 Boss 的实力（不含技能）= max(原来的实力, 你的实力 − gap)；普通关就是 L.power
+  //   myPower 和 simulate 里的一样：阵容（含羁绊）+ 默契。你把阵容换弱，Boss 跟着变弱，但不会低于原来的实力
+  const bossGapOf = (level) => BOSS_GAP[BOSS_SLOTS.indexOf(level)];
+  function bossPower(level, myPower) {
+    const L = LEVELS[level];
+    if (!L) return 0;
+    if (!L.boss || myPower == null) return L.power;
+    return Math.max(L.power, myPower - bossGapOf(level));
+  }
 
   // 球队默契：每赢一关全队实力 +0.4，最多 +6
   const CHEM_PER_WIN = 0.4;
@@ -493,10 +509,12 @@
     //   Boss 关的胜利有 22% 是乔丹 / 麦迪带走的。用户选了调整版：麦迪（必胜，不出数据）降到 10%，Boss 实力 +1.5（BOSS_EASE 2.5 → 1）
     //   → 28% 的比赛触发、每局约 2 场 50+ 分，全通率 6%、Boss 关胜率 71%，和改之前差不多难
     jordan: { name: '魔王降临', star: '迈克尔·乔丹', rare: true, rate: 0.20, desc: '你这场得分翻倍' },
-    lebron: { name: '天选之子', star: '勒布朗·詹姆斯', rare: true, rate: 0.20, desc: '你这场得分、篮板、助攻、抢断、盖帽各 +5' },
+    //   11-30 用户：天选之子 +5 → 各 +3；新加邓肯「大基本功」单场篮板 +9（一共 6 枚传奇）
+    lebron: { name: '天选之子', star: '勒布朗·詹姆斯', rare: true, rate: 0.20, desc: '你这场得分、篮板、助攻、抢断、盖帽各 +3' },
     tmac: { name: '麦迪奇迹', star: '特雷西·麦克格雷迪', rare: true, rate: 0.10, desc: '最后 35 秒逆天改命：连得 13 分，这场必胜' },
     magic: { name: '魔术时刻', star: '魔术师约翰逊', rare: true, rate: 0.20, desc: '你这场助攻翻倍' },
     diesel: { name: '鲨鱼来袭', star: '沙奎尔·奥尼尔', rare: true, rate: 0.20, desc: '你这场篮板翻倍' },
+    duncan: { name: '大基本功', star: '蒂姆·邓肯', rare: true, rate: 0.20, desc: '你这场篮板 +9' },
     // 普通被动（2026-11-19 用户要求重做）：11 项能力各一枚，每枚对应这项能力史上最强的人，那一项 +2
     //   用户举的例子：奥尼尔「鲨鱼来袭」力量 +2。加点单项最高 100，勋章是唯一能超过 100 的办法（最高 102）
     //   用户 11-19 定的：3分 水花兄弟克莱、2分 曼巴精神科比、终结 妖刀出鞘吉诺比利、控球 费城答案艾弗森、传球 控卫之神保罗、
@@ -531,11 +549,13 @@
     const rand = rng(opts.seed);
     const L = LEVELS[level];
     const pas = new Set(opts.passives || []);
+    // Boss 本尊克制同名传奇勋章（11-30）：魔术师在场「魔术时刻」不发动，奥尼尔「鲨鱼来袭」、詹姆斯「天选之子」、邓肯「大基本功」、乔丹「魔王降临」同理
+    const banned = L.boss && L.boss.counter && pas.has(L.boss.counter) ? L.boss.counter : null;
     // 传奇被动：先逐个掷骰子（只有你在阵中才会触发）
     const me = myTeam.find((p) => p.isMe);
     // legendBoost：保底，前面连着几场没触发，每枚的概率都加上（career.js 的 LEGEND_PITY × 没触发的场数）
     const boost = opts.legendBoost || 0;
-    const hit = new Set(me ? [...pas].filter((k) => PASSIVES[k] && PASSIVES[k].rare && rand() < PASSIVES[k].rate + boost) : []);
+    const hit = new Set(me ? [...pas].filter((k) => k !== banned && PASSIVES[k] && PASSIVES[k].rare && rand() < PASSIVES[k].rate + boost) : []);
     const triggers = [...hit];
     // 羁绊（opts.myBond + opts.bondWho）：只给羁绊里的那几个人加能力值
     const bond = opts.myBond || 0;
@@ -548,10 +568,14 @@
     // 五大 Boss 技能：魔 Showtime（实力 +2）、鲨 篮下统治（实力 +1.5、你的篮板 -25%）、佛 稳如磐石（波动减半、实力 +0.5）
     //   同等实力下每个技能让你的胜率少 8~12 个百分点（scratchpad 的 bosscheck.js 模拟）
     //   皇 1 比 3 逆转、神 最后一投 是有条件才发动的，在下面
+    //   11-30：每场先掷一次，50% 发动（on）；没发动这场就没有技能。opts.bossSkill = true / false 可以指定（测试用）
     const sk = L.boss ? L.boss.skill.key : null;
-    const oppPower = L.power + ({ showtime: 2, paint: 1.5, rock: 0.5 }[sk] || 0);
+    const on = !!sk && (opts.bossSkill != null ? !!opts.bossSkill : rand() < BOSS_SKILL_RATE);
+    // Boss 跟着你变强（bossPower）：实力至少是「你的实力 − gap」
+    const bossBase = bossPower(level, myPower);
+    const oppPower = bossBase + (on ? { showtime: 2, paint: 1.5, rock: 0.5 }[sk] || 0 : 0);
     const diff = myPower - oppPower;
-    const noise = sk === 'rock' ? 4 : 8;
+    const noise = on && sk === 'rock' ? 4 : 8;
     const final = [
       Math.round(110 + diff * PTS_PER_POWER + gauss(rand) * noise),
       Math.round(110 - diff * PTS_PER_POWER + gauss(rand) * noise),
@@ -561,23 +585,26 @@
     // 五大 Boss 登场：开场两队首发介绍之后第一条播报
     if (L.boss) notes.push({ side: 1, text: `【五大 Boss】「${L.boss.glyph}」${bossName(L.boss)}率 ${L.year} ${nick(L.team)}登场！`, bold: true, pre: true });
     // Boss 技能播报（bossSkill：比赛页放技能特效）；q = 放在第几节（0 起），不写就是开场
-    let bossHit = ['showtime', 'paint', 'rock'].includes(sk); // 这三个是一直生效的
+    let bossHit = on && ['showtime', 'paint', 'rock'].includes(sk); // 这三个发动了就整场生效
+    if (L.boss && bossBase > L.power + 0.05) notes.push({ side: 1, text: `【有备而来】${bossName(L.boss)}研究过你的比赛录像，这场专门针对你做了部署！`, bold: true, pre: true });
+    if (banned) notes.push({ side: 1, text: `【本尊在此】${bossName(L.boss)}就在场上，你的「${PASSIVES[banned].name}」这场无法发动！`, bold: true, pre: true });
     const skillNote = (text, q) => notes.push({ side: 1, text: `【${L.boss.skill.name}】${text}`, bold: true, skill: true, bossSkill: true, ...(q == null ? { pre: true } : { q }) });
-    if (sk === 'showtime') skillNote('魔术师不看人传球，洛杉矶快攻一条龙，一波接一波！', Math.floor(rand() * 2));
-    if (sk === 'paint') skillNote('奥尼尔篮下连续强打，你们的内线被打穿了！', 1);
-    if (sk === 'rock') skillNote('圣安东尼奥几乎不犯错，这场比赛很难打出爆冷。');
+    if (on && sk === 'showtime') skillNote('魔术师不看人传球，洛杉矶快攻一条龙，一波接一波！', Math.floor(rand() * 2));
+    if (on && sk === 'paint') skillNote('奥尼尔篮下连续强打，你们的内线被打穿了！', 1);
+    if (on && sk === 'rock') skillNote('圣安东尼奥几乎不犯错，这场比赛很难打出爆冷。');
     if (bond && bondWho.size) notes.push({ side: 0, text: `【羁绊】${opts.bondText || '首发同队'}，这 ${bondWho.size} 人能力 +${bond}！`, bold: true, skill: true, pre: true });
     if (L.bond) notes.push({ side: 1, text: `【羁绊】${nick(L.team)}首发 5 人同队，首发 5 人能力 +${L.bond}！`, bold: true, pre: true });
     const mods = { pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, ptsMul: 1 };
     const note = (k, text) => notes.push({ side: 0, text: `【${PASSIVES[k].name}】${text}`, bold: true, me: true, skill: true });
     // 传奇勋章（11-28 重做）：翻倍的三个在 boxScore 里，按你这场本来的数据翻倍（替补上场时间短，翻倍后也少，不会出现 14 分钟 60 分）；
-    //   天选之子是各项固定 +5（多出来的 5 分算进全队比分）
-    if (hit.has('lebron')) { for (const k of ['pts', 'reb', 'ast', 'stl', 'blk']) mods[k] += 5; final[0] += 5; note('lebron', `${me.name}天选之子，攻防两端全面爆发！`); }
+    //   天选之子是各项固定 +3（11-30 从 +5 改成 +3，多出来的 3 分算进全队比分）；大基本功篮板固定 +9（不加分）
+    if (hit.has('lebron')) { for (const k of ['pts', 'reb', 'ast', 'stl', 'blk']) mods[k] += 3; final[0] += 3; note('lebron', `${me.name}天选之子，攻防两端全面爆发！`); }
     if (hit.has('jordan')) { mods.ptsX2 = true; note('jordan', `${me.name}魔王降临，今晚得分翻倍！`); }
     if (hit.has('magic')) { mods.astX2 = true; note('magic', `${me.name}魔术时刻，今晚助攻翻倍！`); }
     if (hit.has('diesel')) { mods.rebX2 = true; note('diesel', `${me.name}鲨鱼来袭，今晚篮板翻倍！`); }
+    if (hit.has('duncan')) { mods.reb += 9; note('duncan', `${me.name}大基本功，卡位、抢板，一个接一个！`); }
     // 你这队的数据表先算：乔丹得分翻倍时你多拿的分要算进全队比分，后面的麦迪奇迹、Boss 技能都按这个真实比分来安排
-    const box0 = boxScore(team, final[0], rand, { ...mods, rebMul: sk === 'paint' ? 0.75 : 1 });
+    const box0 = boxScore(team, final[0], rand, { ...mods, rebMul: on && sk === 'paint' ? 0.75 : 1 });
     final[0] = box0.reduce((s, x) => s + x.pts, 0);
     if (final[0] === final[1]) final[1] += rand() < 0.5 ? 1 : -1; // 翻倍后正好打平：差一分分出胜负（没有加时）
     // 麦迪奇迹：最后 35 秒前落后 3~12 分，然后连得 13 分反超
@@ -598,14 +625,15 @@
     }
     // 皇「1 比 3 逆转」：骑士落后 5 分以内 → 第四节反扑 3~6 分（可能翻盘，也可能差一点）
     //   一开始是 8 分以内反扑 6~9 分，同等实力胜率从 48% 掉到 23%，太狠
-    if (sk === 'comeback' && !tail && final[1] < final[0] && final[0] - final[1] <= 5 && rand() < 0.6) {
+    //   11-30：「六成机会」改成开场那次 50% 发动（on），发动了、又落后 5 分以内就反扑
+    if (on && sk === 'comeback' && !tail && final[1] < final[0] && final[0] - final[1] <= 5) {
       final[1] += 3 + Math.floor(rand() * 4);
       if (final[0] === final[1]) final[1] += 1;
       skillNote('三节打完克利夫兰还落后，詹姆斯第四节接管比赛，疯狂反扑！', 3);
       bossHit = true;
     }
     // 神「最后一投」：你只领先 1~3 分 → 最后一攻前公牛落后 1 分，乔丹最后 2 秒绝杀（麦迪奇迹优先）
-    if (sk === 'lastshot' && !tail && final[0] > final[1] && final[0] - final[1] <= 3) {
+    if (on && sk === 'lastshot' && !tail && final[0] > final[1] && final[0] - final[1] <= 3) {
       final[1] = final[0] - 1;
       const j = L.boss.star;
       tail = { reserve: 14, side: 1, who: j, evs: [
@@ -616,7 +644,7 @@
       ] };
       bossHit = true;
     }
-    const box = [box0, boxScore(L.roster, final[1], rand, { rebMul: sk === 'paint' ? 1.15 : 1 })];
+    const box = [box0, boxScore(L.roster, final[1], rand, { rebMul: on && sk === 'paint' ? 1.15 : 1 })];
     const labels = [opts.myLabel || '我队', nick(L.team)];
     const { events, quarters } = playByPlay(box, labels, rand, { notes, tail });
     // 最后几十秒的固定事件（麦迪奇迹 / 乔丹最后一投）：得分加到比分和那个人的数据上（三分、两分、罚球都记上）
@@ -630,7 +658,7 @@
         if (e.pts === 3) { row.fg3m++; row.fg3a++; } else if (e.pts === 2) { row.fg2m++; row.fg2a++; } else { row.ftm++; row.fta++; }
       }
     }
-    return { final, quarters, box, events, labels, myPower, oppPower, win: final[0] > final[1], triggers, bossSkill: sk ? { ...L.boss.skill, hit: bossHit } : null };
+    return { final, quarters, box, events, labels, myPower, oppPower, bossBase, banned, win: final[0] > final[1], triggers, bossSkill: sk ? { ...L.boss.skill, on, hit: bossHit } : null };
   }
 
   function splitQuarters(final, rand) {
@@ -793,7 +821,7 @@
       const use = Math.min(1.25, Math.max(1, Math.pow(share / ref, 0.25)));
       const useReb = Math.min(1.15, Math.max(1, Math.pow(share / ref, 0.15)));
       const v = (x, k, sd) => Math.max(0, Math.round((x || 0) * f * k * (1 + gauss(rand) * sd)));
-      // 每分钟最多 1.7 分（14 分钟最多 24 分，36 分钟最多 61 分）；勋章固定加的分（天选之子 +5）不受这个限制
+      // 每分钟最多 1.7 分（14 分钟最多 24 分，36 分钟最多 61 分）；勋章固定加的分（天选之子 +3）不受这个限制
       const capByMin = Math.round(M[mi] * 1.7) + (mods.pts || 0);
       mine = { pts: Math.min(v(p.pts, use, 0.22) * (mods.ptsMul || 1) + (mods.pts || 0), Math.round(pts * (mods.ptsMul > 1 ? 0.75 : 0.6)) + (mods.pts || 0), capByMin), reb: Math.round(v(p.reb, useReb, 0.3) * (mods.rebMul || 1)) + (mods.reb || 0), ast: v(p.ast, use, 0.3) + (mods.ast || 0), stl: v(p.stl, 1, 0.5) + (mods.stl || 0), blk: v(p.blk, 1, 0.5) + (mods.blk || 0), tov: v(p.tov || 1.5, use, 0.45) };
       // 传奇勋章翻倍（11-28）：在你这场本来的数据（上面各种上限之后）上翻倍。
@@ -1072,7 +1100,7 @@
   }
 
   const api = {
-    MIN_PER_POS, rosterOk, canReplace, replaceTarget, signTarget, sameOnTeam, samePlayer, champOvr, LEGACY, PASSIVES, STARS, POOL_90, POOL_85, POOL_80, BENCH_POOL, LEVELS, GACHA_RATES, GACHA_POOL, CHEM_PER_WIN, CHEM_MAX, STARTER_W,
+    MIN_PER_POS, rosterOk, canReplace, replaceTarget, signTarget, sameOnTeam, samePlayer, champOvr, LEGACY, PASSIVES, STARS, POOL_90, POOL_85, POOL_80, BENCH_POOL, LEVELS, GACHA_RATES, GACHA_POOL, CHEM_PER_WIN, CHEM_MAX, STARTER_W, BOSS_GAP, BOSS_SKILL_RATE, bossPower, bossGapOf,
     POS, POS_LABEL, CHAMP_BOOST, MISSING_POS_PENALTY, BOND, bondBonus, bondPower, isBoss, bossOf, bossName, BOSSES, BOSS_SLOTS, OLD_NORMAL, RENAMED,
     chemistry, statSum, seasonOvr, avgOvr, teamPower, missingPositions, arrange, autoReplace, randomSupport, gacha, limitGachaPool, simulate, shuffle, short, rng, nick, playByPlay, shotProfile,
   };
