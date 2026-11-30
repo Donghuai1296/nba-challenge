@@ -238,7 +238,7 @@ function buildScreen() {
         ${Object.values(down).some(Boolean) && build.pick ? '<p class="small warn">⚠ 跨位置衰减生效（▼）</p>' : ''}
       </div>
     </div>
-    ${done ? `<section class="card"><p>能力值不打折。新秀赛季（文字模拟）的常规赛、季后赛数据打九折；进入挑战王朝后数据不打折。</p>
+    ${done ? `<section class="card"><p>能力值不打折。新秀赛季（文字模拟）的数据会打折，得分折得最多（常规赛七折、季后赛六折）；进入挑战王朝后数据不打折。</p>
       <p class="small muted">每项都有位置保底：本位置的核心能力至少 C+，其他也至少 C-。</p></section>
       <button class="btn btn-primary" id="finish">${intro && intro.star ? `完成，空降${esc(C.teamOfStar(starOf(intro.star)).cn)}` : '完成，选一位明星加入他的球队'}</button>` : ''}</div>`;
   document.getElementById('editPos').onclick = () => go(() => createPos(build.pos)); // 改位置（问答后默认用了球星的位置）
@@ -1508,7 +1508,7 @@ function bossIntroFx(L) {
     if (!window.__holdBossFx) setTimeout(done, reduceMotion ? 1500 : 3400); // __holdBossFx：测试截图时停住
   });
 }
-// Boss 技能发动特效：屏幕四周红光一闪，顶部弹出「⚡ 魔 Boss 技能发动【Showtime】」，1.8 秒后消失
+// Boss 技能发动特效：屏幕四周红光一闪，顶部弹出「⚡ 魔 Boss 技能发动【魔术时刻】」，1.8 秒后消失（11-30 起 Boss 技能 = 发动自己那枚传奇勋章）
 function bossSkillFx(L) {
   const b = L.boss;
   document.querySelectorAll('.skill-fx').forEach((x) => x.remove());
