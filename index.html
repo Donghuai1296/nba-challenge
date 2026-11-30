@@ -66,7 +66,8 @@ body::before {
 #app {
   max-width: 480px;
   margin: 0 auto;
-  padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  /* --hupu-safe-top：虎扑 App 全屏时的状态栏高度（scripts/hupu-bridge.html 读技能包写进来；网站版是 0）。和 env() 取大的，只避让一次 */
+  padding: max(14px, env(safe-area-inset-top), var(--hupu-safe-top, 0px)) max(16px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   display: grid;
   gap: 14px;
 }
@@ -210,7 +211,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   position: fixed; top:0;right:0;bottom:0;left:0; z-index: 50;
   background: radial-gradient(ellipse at 50% 40%, #1C2846 0%, #070B14 75%);
   display: grid; grid-template-rows: auto 1fr auto; gap: 12px;
-  padding: max(18px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  padding: max(18px, env(safe-area-inset-top), var(--hupu-safe-top, 0px)) max(16px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   overflow: hidden;
 }
 .gacha.shake { animation: shake 0.42s; }

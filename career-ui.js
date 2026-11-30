@@ -627,15 +627,17 @@ function hupu() {
   if (me.origin === 'halftime') comments.splice(2, 0, [`中场投篮三不沾砸了${short(run.star)}一下，就砸进了职业联盟？这剧本编剧都不敢写`, '2.6万']);
   if (H) comments.push([`就会一招${H.name}，${H.attr}之外全是短板，穷人版${short(H.star)}罢了`, '9877']);
   const replies = ['冠军就是冠军，不服来打', '历史上的冠军队，我一支一支去赢给你们看', '倒立洗头那位，记得录视频'];
-  app.innerHTML = `
+  // 11-30 用户（iPhone）：「回应可以往下方去点，下面的留白太多」→ 整页撑满一屏，回应区贴在屏幕下方；点了回应，下一步换在同一个位置
+  app.innerHTML = `<div class="hp-page">
     <section class="hupu card">
       <p class="eyebrow">虎扑 · 步行街</p>
       <h3>【讨论】${esc(me.name)} 是不是史上最水的冠军新秀？</h3>
       ${comments.map(([t, n]) => `<div class="hp-c"><span>${esc(t)}</span><small>亮了 ${n}</small></div>`).join('')}
     </section>
-    <p class="muted small">你决定回应：</p>
-    ${replies.map((r, i) => `<button class="btn btn-ghost reply" data-i="${i}">${esc(r)}</button>`).join('')}
-    <div id="after"></div>`;
+    <div class="reply-dock" id="after">
+      <p class="muted small">你决定回应：</p>
+      ${replies.map((r, i) => `<button class="btn btn-ghost reply" data-i="${i}">${esc(r)}</button>`).join('')}
+    </div></div>`;
   app.querySelectorAll('.reply').forEach((b) => (b.onclick = () => {
     app.querySelectorAll('.reply').forEach((x) => (x.disabled = true));
     document.getElementById('after').innerHTML = `
@@ -643,6 +645,9 @@ function hupu() {
       <section class="card pop"><h3>挑战王朝</h3><p class="small">接下来是 ${TOTAL} 支历届总冠军球队，五大 Boss「魔神皇佛鲨」坐镇其中。每打完一场你都会成长，赢球还能 10 连抽补强阵容。</p></section>
       <button class="btn btn-primary" id="go">进入挑战王朝</button>`;
     document.getElementById('go').onclick = () => go(hub);
+    // 回应之后「进入挑战王朝」可能在屏幕下面：滚到能看见（11-30 iPhone 截图反馈）
+    const goBtn = document.getElementById('go');
+    if (goBtn.scrollIntoView) goBtn.scrollIntoView({ block: 'end', behavior: reduceMotion ? 'auto' : 'smooth' });
   }));
 }
 
@@ -1871,6 +1876,9 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .bp.sel{border-color:#ff8a4a;background:rgba(255,138,74,.15)}.bp-av{width:40px;height:40px;overflow:hidden;border-radius:50%}.bp-av svg{width:100%;height:100%}.bp small{display:block;color:#9aa4b8}.bp span{font-size:20px;font-weight:900}
 .story p{line-height:1.8;margin:8px 0}.story .eyebrow,.hupu .eyebrow,.lu-card .eyebrow{color:#ff8a4a;letter-spacing:.2em;font-size:12px}.quote{font-style:italic;color:#f2c94c}
 .statline{display:grid;gap:2px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);margin:10px 0}.statline span{font-size:12px;color:#9aa4b8}.statline b{font-size:18px}.statline small{color:#9aa4b8}.statline.gold{background:rgba(242,201,76,.12)}
+/* 11-30 步行街页撑满一屏：减去 #app 上下内边距，回应区 margin-top:auto 贴到下方 */
+.hp-page{display:flex;flex-direction:column;gap:14px;min-height:calc(100vh - max(14px, env(safe-area-inset-top), var(--hupu-safe-top, 0px)) - max(28px, env(safe-area-inset-bottom)));min-height:calc(100svh - max(14px, env(safe-area-inset-top), var(--hupu-safe-top, 0px)) - max(28px, env(safe-area-inset-bottom)))}
+.reply-dock{margin-top:auto;display:grid;gap:10px}.reply-dock > p{margin:0}
 .hupu h3{margin:6px 0 10px}.hp-c{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}.hp-c small{color:#ff6b5b;white-space:nowrap}.hp-c.me span{color:#f2c94c}
 .xp{display:flex;gap:8px;align-items:center;font-size:12px;margin-top:8px}
 .levelup{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:99;padding:20px}.lu-card{background:#161c2c;border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:22px;display:grid;gap:10px;width:min(360px,100%)}
@@ -2165,7 +2173,7 @@ body.has-nav .sticky-cta{bottom:calc(74px + env(safe-area-inset-bottom))}
 /* Boss 技能发动：屏幕四周红光一闪 + 顶部弹出横条 */
 .skill-fx{position:fixed;top:0;right:0;bottom:0;left:0;z-index:75;pointer-events:none}
 .sf-edge{position:absolute;top:0;right:0;bottom:0;left:0;box-shadow:inset 0 0 80px 20px rgba(255,60,40,.55);animation:sf-edge 1.8s ease-out forwards}
-.sf-bar{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:8px 18px 8px 10px;border-radius:14px;white-space:nowrap;background:linear-gradient(100deg,#5A1408,#2A0A06);border:1.5px solid #FFD54A;box-shadow:0 8px 30px rgba(255,80,40,.5);animation:sf-bar 1.8s cubic-bezier(.2,1.3,.4,1) forwards}
+.sf-bar{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top),var(--hupu-safe-top,0px));transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:8px 18px 8px 10px;border-radius:14px;white-space:nowrap;background:linear-gradient(100deg,#5A1408,#2A0A06);border:1.5px solid #FFD54A;box-shadow:0 8px 30px rgba(255,80,40,.5);animation:sf-bar 1.8s cubic-bezier(.2,1.3,.4,1) forwards}
 .sf-glyph{font-family:var(--display);font-size:34px;line-height:1;color:#FFD54A;text-shadow:0 0 16px rgba(255,200,80,.7)}
 .sf-bar small{display:block;font-size:11px;color:#FFB4A8;letter-spacing:.1em}.sf-bar b{display:block;font-family:var(--display);font-size:20px;color:#fff}
 @keyframes sf-edge{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
