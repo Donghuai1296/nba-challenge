@@ -352,20 +352,21 @@
   //   ② Boss 跟着你变强（BOSS_GAP）：Boss 实力至少是「你的实力 − gap」，魔 2、鲨 1、皇 0、佛 −1（比你强 1）、神 −2（比你强 2）
   //   ③ 本尊克制同名传奇勋章（counter）：Boss 在场，你那枚同名勋章这场不发动；邓肯 11-30 新加了自己的传奇勋章「大基本功」
   //   ④ 打赢 Boss 回 1 条命（career-ui.js 的 showResult）
+  // intro：冠军介绍（11-30 用户「每个boss球队增加一个简单的冠军介绍」，大厅 Boss 横幅显示；对手也只写城市）
   const BOSSES = [
-    { year: 1987, team: '洛杉矶', key: 'mo', glyph: '魔', nick: '魔术师', star: '魔术师约翰逊', counter: 'magic',
+    { year: 1987, team: '洛杉矶', key: 'mo', intro: '常规赛 65 胜 17 负，「Showtime」快攻风靡联盟。魔术师包揽常规赛和总决赛 MVP，贾巴尔、沃西护驾，总决赛 4-2 击败波士顿。', glyph: '魔', nick: '魔术师', star: '魔术师约翰逊', counter: 'magic',
       skill: { key: 'magic', name: '魔术时刻', desc: SKILL_ON + '魔术师这场助攻翻倍' },
       taunts: ['这就是 Showtime，回去多看看录像吧。', '孩子，球是用来传的，不是用来送的。', '你跑得过我的快攻吗？显然不能。'] },
-    { year: 2001, team: '洛杉矶', key: 'sha', glyph: '鲨', nick: '大鲨鱼', star: '沙奎尔·奥尼尔', counter: 'diesel',
+    { year: 2001, team: '洛杉矶', key: 'sha', intro: '常规赛 56 胜，季后赛 15 胜 1 负横扫西部。奥尼尔连续两年总决赛 MVP，和科比的 OK 组合 4-1 击败费城，成功卫冕。', glyph: '鲨', nick: '大鲨鱼', star: '沙奎尔·奥尼尔', counter: 'diesel',
       skill: { key: 'diesel', name: '鲨鱼来袭', desc: SKILL_ON + '奥尼尔这场篮板翻倍' },
       taunts: ['篮下是我的地盘，回去多吃两碗饭再来。', '想挡我？先去健身房举两年铁。', '我罚球是不准，但打你够了。'] },
-    { year: 2016, team: '克利夫兰', key: 'huang', glyph: '皇', nick: '小皇帝', star: '勒布朗·詹姆斯', counter: 'lebron',
+    { year: 2016, team: '克利夫兰', key: 'huang', intro: '总决赛 1 比 3 落后常规赛 73 胜的金州，连扳三场完成逆转。詹姆斯总决赛 MVP，欧文抢七关键三分，终结克利夫兰 52 年冠军荒。', glyph: '皇', nick: '小皇帝', star: '勒布朗·詹姆斯', counter: 'lebron',
       skill: { key: 'lebron', name: '天选之子', desc: SKILL_ON + '詹姆斯这场得分、篮板、助攻、抢断、盖帽各 +3' },
       taunts: ['1 比 3 我都能翻，你这点分差算什么？', '这一场，是送给克利夫兰的。', '别急着庆祝，比赛有四节。'] },
-    { year: 2003, team: '圣安东尼奥', key: 'fo', glyph: '佛', nick: '石佛', star: '蒂姆·邓肯', counter: 'duncan',
+    { year: 2003, team: '圣安东尼奥', key: 'fo', intro: '常规赛 60 胜，邓肯包揽常规赛和总决赛 MVP。总决赛 4-2 击败新泽西，第六场 21 分 20 板 10 助 8 帽，送大卫·罗宾逊光荣退役。', glyph: '佛', nick: '石佛', star: '蒂姆·邓肯', counter: 'duncan',
       skill: { key: 'duncan', name: '大基本功', desc: SKILL_ON + '邓肯这场篮板 +9' },
       taunts: ['未来是你的，但不是现在。', '基本功，才是篮球。', '打板进了，也算两分。'] },
-    { year: 1996, team: '芝加哥', key: 'shen', glyph: '神', nick: '篮球之神', star: '迈克尔·乔丹', counter: 'jordan',
+    { year: 1996, team: '芝加哥', key: 'shen', intro: '常规赛 72 胜 10 负，创下当时的历史纪录。乔丹包揽常规赛、全明星和总决赛三个 MVP，皮蓬、罗德曼辅佐，总决赛 4-2 击败西雅图。', glyph: '神', nick: '篮球之神', star: '迈克尔·乔丹', counter: 'jordan',
       skill: { key: 'jordan', name: '魔王降临', desc: SKILL_ON + '乔丹这场得分翻倍' },
       taunts: ['72 胜都没人拦得住，你也一样。', '我记住你了。下次，还是我赢。', '最后一投，永远交给我。'] },
   ];

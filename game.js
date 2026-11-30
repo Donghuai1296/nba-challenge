@@ -822,26 +822,23 @@ function takeSignResult() {
 
 /* ---------- 幸运值：每赢一场、被换下的球员、重复抽到的球星都加幸运值 ----------
    满 50 给 1 个宝箱（10 名 85-95 球员自选 1 名），满 100 再给 1 个超级明星宝箱（10 名 95+ 自选 1 名），然后从头累计。
-   按模拟，平均每 10 关开 2.6 次箱（98% 在 2~4 次） */
+   按模拟，平均每 10 关开 2.6 次箱（98% 在 2~4 次）
+   2026-11-30 用户改：只在满 100 时给 1 个超级明星包（随机 1 名 90+，20% 是 95+），满 50 的宝箱去掉；每天还有签到送的两个包（career-ui.js） */
 const LUCK_WIN = 7;
 const LUCK_STEP = 50, LUCK_MAX = 100;
 const luckOf = (ovr) => (ovr >= 95 ? 15 : ovr >= 90 ? 10 : ovr >= 85 ? 8 : ovr >= 80 ? 6 : ovr >= 70 ? 5 : 4);
 const luckFor = (p) => (!p || p.isMe || isCore(p) ? 0 : luckOf(p.ovr));
-// 加幸运值：跨过 50 给宝箱，跨过 100 给超级明星宝箱、从头累计（多出来的带到下一轮）
+// 加幸运值：跨过 100 给 1 个超级明星包、从头累计（多出来的带到下一轮）。11-30 起没有满 50 的那一档了
 function addLuck(n) {
   if (!run || !run.career || !n) return null;
   run.chests = run.chests || { normal: 0, super: 0 };
-  let luck = (run.luck || 0) + n, mark = run.luck >= LUCK_STEP ? LUCK_MAX : LUCK_STEP, normal = 0, sup = 0;
-  while (luck >= mark) {
-    if (mark === LUCK_STEP) { normal++; mark = LUCK_MAX; }
-    else { sup++; luck -= LUCK_MAX; mark = LUCK_STEP; }
-  }
+  let luck = (run.luck || 0) + n, sup = 0;
+  while (luck >= LUCK_MAX) { sup++; luck -= LUCK_MAX; }
   run.luck = luck;
-  run.chests.normal += normal;
-  run.chests.super += sup;
-  return { n, normal, super: sup };
+  run.chests.super = (run.chests.super || 0) + sup;
+  return { n, normal: 0, super: sup };
 }
-const luckText = (g) => (!g ? '' : `🍀 幸运值 +${g.n}${g.normal ? '，🎁 获得宝箱' : ''}${g.super ? '，👑 获得超级明星宝箱' : ''}`);
+const luckText = (g) => (!g ? '' : `🍀 幸运值 +${g.n}${g.normal ? '，🎁 获得普通球星包' : ''}${g.super ? '，👑 获得超级明星包' : ''}`);
 const chestReady = () => (run && run.chests ? (run.chests.normal || 0) + (run.chests.super || 0) : 0);
 // 10 连抽里没签、但人已经在阵中、又不比队里那张强（重复抽到）的卡 → 幸运值；更强的版本留着可以升级
 function sweepDupes(s) {

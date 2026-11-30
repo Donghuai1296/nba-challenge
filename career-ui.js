@@ -796,7 +796,7 @@ showResult = function (r) {
   }
   setNav('play'); // 比赛打完，底部导航出来（直播时是收起的）
 };
-const drawLabel = () => [run.draws ? `10 连抽 ×${run.draws}` : '', run.passivePending ? `勋章 ×${run.passivePending}` : '', chestReady() ? `宝箱 ×${chestReady()}` : ''].filter(Boolean).join(' · ');
+const drawLabel = () => [run.draws ? `10 连抽 ×${run.draws}` : '', run.passivePending ? `勋章 ×${run.passivePending}` : '', chestReady() ? `球星包 ×${chestReady()}` : ''].filter(Boolean).join(' · ');
 
 // 三届传奇选秀（1984 / 1996 / 2003）的球员已经全部去掉（2026-11-26 用户：「选秀包里的球员去掉」）：
 //   以前输球后有「传奇选秀大会」挑 1 人、宝箱候选里也有他们；现在选秀页删了，宝箱也不出，drafts.js 不再加载。
@@ -824,46 +824,69 @@ function bringIn(p) {
   run.team = E.arrange(run.team, coreNames(), bondTeamOf);
   return { out: out.x, luck: luckText(addLuck(luckFor(out.x))) };
 }
-// ---------- 幸运宝箱：宝箱 = 10 名 85-95 球员自选 1 名；超级明星宝箱 = 10 名 95+ 球员自选 1 名 ----------
-// 候选：历届冠军球员（10 连抽卡池）+ 现役球员；同一个人只出一个版本。
-//   阵中已有的人（不同译名也算）：只出比队里那张更强的版本（选了就升级，2026-11-26 用户定「同一人只留一张，可升级」）
+// ---------- 每日签到 + 球星包（2026-11-30 用户改）----------
+//   用户：「抽卡页面增加一个每日签到功能，每天登录赠送普通球星包（85+球星，95+概率10%）和一个超级明星包（90+球星，95+概率20%），
+//         幸运值改成满100抽卡，默认和超级球星包，概率一致」
+//   以前：幸运值满 50 给宝箱（10 名 85-95 自选 1 名），满 100 再给超级明星宝箱（随机 1 名 95+）
+//   现在：两种球星包都是翻开随机 1 名；幸运值只在满 100 时给 1 个超级明星包（概率和签到送的一样）；
+//         签到按手机日期每天一次（存在本机 nba-daily，不跟存档走，重开一局当天也不能再领），送进当前这一局
+//   候选：历届冠军球员（10 连抽卡池）+ 现役球员；阵中已有的人（不同译名也算）只出比队里那张更强的版本（选了就升级）
+//   老存档里开了还没挑人的「10 名自选 1 名」宝箱（chestOffer.random 为空）照旧能挑，见 chestOpen
 const CHEST = {
-  normal: { name: '宝箱', icon: '🎁', lo: 85, hi: 95, desc: '10 名 85-95 球员，自选 1 名' },
-  // 11-28 用户：「超级明星宝箱改成随机一个 95+ 球星」（以前 10 名自选 1 名）——开箱翻开一张，直接签下
-  super: { name: '超级明星宝箱', icon: '👑', lo: 95, hi: 999, desc: '随机一名 95+ 球星', random: true },
+  normal: { name: '普通球星包', icon: '🎁', lo: 85, top: 0.1, desc: '随机 1 名 85+ 球星，10% 是 95+', random: true },
+  super: { name: '超级明星包', icon: '👑', lo: 90, top: 0.2, desc: '随机 1 名 90+ 球星，20% 是 95+', random: true },
 };
-function chestPool(kind) {
+// 翻一个球星包：先按概率定是不是 95+，再在那一档里随机 1 人
+function packPick(kind) {
   const c = CHEST[kind];
   const league = Object.keys(C.LEAGUE.teams).flatMap((code) => C.rosterOf(code).map((p) => ({ ...p, team: run.teamCode, realTeam: code, from: '现役', season: '本季' })));
-  const all = shuffleArr([...E.GACHA_POOL, ...league].filter((p) => p.ovr >= c.lo && p.ovr <= c.hi && !dupBlocked(p)));
-  const out = [];
-  for (const p of all) {
-    if (out.length >= 10) break;
-    if (!out.some((x) => E.samePlayer(x.name, p.name))) out.push({ ...p });
-  }
-  return out;
+  const all = [...E.GACHA_POOL, ...league].filter((p) => p.ovr >= c.lo && !dupBlocked(p));
+  const top = all.filter((p) => p.ovr >= 95), mid = all.filter((p) => p.ovr < 95);
+  const pool = (Math.random() < c.top && top.length) || !mid.length ? top : mid;
+  return pool.length ? { ...pool[Math.floor(Math.random() * pool.length)] } : null;
+}
+const DAILY_KEY = 'nba-daily';
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+// 今天还没签到（只在挑战王朝阶段算：抽卡页、红点、待办都在这个阶段；30 关打完就不算）
+const dailyReady = () => !!(run && run.career && run.story && run.level < TOTAL) && store.get(DAILY_KEY, '') !== todayStr();
+function claimDaily() {
+  if (!dailyReady()) return false;
+  store.set(DAILY_KEY, todayStr());
+  run.chests = run.chests || { normal: 0, super: 0 };
+  run.chests.normal = (run.chests.normal || 0) + 1;
+  run.chests.super = (run.chests.super || 0) + 1;
+  save();
+  return true;
 }
 function chestStage(stage) {
-  if (run.chestOffer) return chestOpen(stage); // 开了还没挑人的宝箱（刷新也不会丢）
+  if (run.chestOffer) return chestOpen(stage); // 开了还没翻完的包（刷新也不会丢）
   const ch = run.chests || { normal: 0, super: 0 };
   const luck = run.luck || 0;
+  const daily = dailyReady();
   stage.innerHTML = `<section class="chest-intro">
+    <div class="daily-card ${daily ? 'on' : ''}"><div class="dc-txt"><b>📅 每日签到</b><small>每天登录送普通球星包、超级明星包各 1 个</small></div>
+      <button class="btn ${daily ? 'btn-gold' : 'btn-ghost'} small-btn" id="dailyBtn" ${daily ? '' : 'disabled'}>${daily ? '领取' : '今天已领'}</button></div>
     <div class="luck"><div class="spread"><b>🍀 幸运值</b><span class="num"><b>${luck}</b> / ${LUCK_MAX}</span></div>
-      <div class="luck-bar"><i style="width:${Math.min(100, (luck / LUCK_MAX) * 100)}%"></i><span class="mk" style="left:50%">🎁</span><span class="mk" style="left:100%">👑</span></div>
-      <p class="small muted">每赢一场 +${LUCK_WIN}；被换下的球员、重复抽到的球星按段位 +4 ~ +15。满 ${LUCK_STEP} 得宝箱，满 ${LUCK_MAX} 再得超级明星宝箱，然后从头累计。</p></div>
+      <div class="luck-bar"><i style="width:${Math.min(100, (luck / LUCK_MAX) * 100)}%"></i><span class="mk" style="left:100%">👑</span></div>
+      <p class="small muted">每赢一场 +${LUCK_WIN}，打赢 Boss +${BOSS_LUCK}；被换下的球员、重复抽到的球星按段位 +4 ~ +15。满 ${LUCK_MAX} 得 1 个超级明星包，然后从头累计。</p></div>
     <div class="chest-row">${['normal', 'super'].map((k) => `<div class="chest ${k}">
       <span class="chest-ico">${CHEST[k].icon}</span><b>${CHEST[k].name}</b><small>${CHEST[k].desc}</small>
       <span class="chest-n num">×${ch[k] || 0}</span>
-      <button class="btn ${ch[k] ? 'btn-gold' : 'btn-ghost'} small-btn" data-chest="${k}" ${ch[k] ? '' : 'disabled'}>${ch[k] ? '开启' : '还没有'}</button></div>`).join('')}</div>
+      <button class="btn ${ch[k] ? 'btn-gold' : 'btn-ghost'} small-btn" data-chest="${k}" ${ch[k] ? '' : 'disabled'}>${ch[k] ? '开包' : '还没有'}</button></div>`).join('')}</div>
   </section>`;
+  const db = document.getElementById('dailyBtn');
+  if (db) db.onclick = () => {
+    if (drawing || !claimDaily()) return;
+    toast('签到成功：🎁 普通球星包 ×1、👑 超级明星包 ×1');
+    cardsPage('frag');
+  };
   stage.querySelectorAll('[data-chest]').forEach((b) => (b.onclick = () => {
     if (drawing) return;
     const k = b.dataset.chest;
-    const pool = chestPool(k).sort((a, b) => b.ovr - a.ovr); // 总评从高到低
-    if (!pool.length) { toast('这个档次的球员你都有了'); return; }
-    const players = CHEST[k].random ? [pool[Math.floor(Math.random() * pool.length)]] : pool; // 超级明星宝箱：随机 1 人
+    const p = packPick(k);
+    if (!p) { toast('这个档次的球员你都有了'); return; }
     run.chests[k]--;
-    run.chestOffer = { kind: k, players, revealed: false, random: !!CHEST[k].random };
+    run.chestOffer = { kind: k, players: [p], revealed: false, random: true };
     save();
     chestOpen(stage);
   }));
@@ -940,8 +963,8 @@ function srcOf(p) {
 function chestOpen(stage, sel = null) {
   const o = run.chestOffer, c = CHEST[o.kind];
   const tab = document.getElementById('dcFrag');
-  if (tab) tab.textContent = `宝箱 ×${chestReady()}`;
-  // 超级明星宝箱（随机 1 人）：翻开就是他，点「签下」直接进队（95+ 翻开时闪一下金光）
+  if (tab) tab.textContent = `球星包 ×${chestReady()}`;
+  // 球星包（随机 1 人，11-30 起两种包都是）：翻开就是他，点「签下」直接进队（95+ 翻开时闪一下金光）
   if (o.random && o.players.length === 1) {
     const p = o.players[0];
     const can = !!signOut(p); // 替补都比他强：不签，换成幸运值（以前照签，会把更强的人换下去）
@@ -980,7 +1003,7 @@ function chestOpen(stage, sel = null) {
       : x.total > 0 ? `<small class="cg bench">替补 +${x.total}</small>` : '<small class="cg none">没提升</small>');
   const weakest = blockers.find(Boolean); // 替补里最弱的人（谁都签不了时说明用）
   const selP = sel !== null ? players[sel] : null;
-  stage.innerHTML = `<section class="draft-head"><p class="eyebrow">${c.icon} ${c.name}</p><p class="muted small">${c.desc} · 总评从高到低</p></section>
+  stage.innerHTML = `<section class="draft-head"><p class="eyebrow">${c.icon} ${c.name}</p><p class="muted small">${o.random ? c.desc : '10 名球员，自选 1 名'} · 总评从高到低</p></section>
     <div class="mgrid chest-grid">${players.map((p, i) => `<div class="cslot ${sel === i ? 'sel' : ''}${rec === i ? ' rec' : ''}" data-i="${i}" role="button" aria-label="选 ${esc(p.name)}">
       ${miniCard(shownAs(p), { sel: sel === i })}
       <small class="c-src">${esc(srcOf(p))}</small>
@@ -1099,20 +1122,20 @@ let drawing = false; // 动画进行中，不让切标签、切页面
 const passivePick = () => go(drawCenter, 'medal');
 // 老入口：drawCenter('medal') 去勋章页，其他去抽卡页；不带参数就去有东西可抽的那一页
 function drawCenter(tab) {
-  if (!tab) tab = run.draws || run.signing ? 'cards' : run.passivePending || run.passiveOffer ? 'medal' : chestReady() || run.chestOffer ? 'frag' : 'cards';
+  if (!tab) tab = run.draws || run.signing ? 'cards' : run.passivePending || run.passiveOffer ? 'medal' : chestReady() || run.chestOffer || dailyReady() ? 'frag' : 'cards';
   if (tab === 'medal') return medalPage();
   return cardsPage(tab);
 }
 function cardsPage(tab) {
   drawing = false;
-  if (!tab || tab === 'medal') tab = run.draws || run.signing || !(chestReady() || run.chestOffer) ? 'cards' : 'frag';
+  if (!tab || tab === 'medal') tab = run.draws || run.signing || !(chestReady() || run.chestOffer || dailyReady()) ? 'cards' : 'frag';
   const fr = chestReady();
   app.innerHTML = `
     ${statusBar()}
     <div class="spread"><h2>🃏 抽卡</h2><span class="muted small">🍀 幸运值 ${run.luck || 0} / ${LUCK_MAX}</span></div>
     <div class="dc-tabs two" role="tablist">
       <button role="tab" data-tab="cards" aria-selected="${tab === 'cards'}"><b>🃏 球员 10 连抽</b><small class="${run.draws ? 'has' : ''}" id="dcCards">剩 ${run.draws} 次</small></button>
-      <button role="tab" data-tab="frag" aria-selected="${tab === 'frag'}"><b>🍀 幸运宝箱</b><small class="${fr ? 'has' : ''}" id="dcFrag">宝箱 ×${fr}</small></button>
+      <button role="tab" data-tab="frag" aria-selected="${tab === 'frag'}"><b>🎁 签到 · 球星包</b><small class="${fr || dailyReady() ? 'has' : ''}" id="dcFrag">${dailyReady() ? '今日可签到' : `球星包 ×${fr}`}</small></button>
     </div>
     <div id="stage" class="dc-stage"></div>`;
   app.querySelectorAll('.dc-tabs [role=tab]').forEach((b) => (b.onclick = () => { if (!drawing && b.dataset.tab !== tab) cardsPage(b.dataset.tab); }));
@@ -1398,7 +1421,8 @@ hub = function () {
   const todo = [
     run.addPts ? ['pts', '🎯', `${run.addPts} 能力点待分配`] : null,
     run.signing ? ['cards', '✍️', '10 连抽待签约'] : run.draws ? ['cards', '🃏', `10 连抽 ×${run.draws}`] : null,
-    chestReady() || run.chestOffer ? ['frag', '🎁', run.chestOffer ? '宝箱待挑人' : `宝箱 ×${chestReady()}`] : null,
+    dailyReady() ? ['frag', '📅', '每日签到：领球星包'] : null,
+    chestReady() || run.chestOffer ? ['frag', '🎁', run.chestOffer ? '球星包待翻开' : `球星包 ×${chestReady()}`] : null,
     run.passivePending || run.passiveOffer ? ['medal', '🏅', `勋章 ×${run.passivePending || 1}`] : null,
   ].filter(Boolean);
   const oppFive = L.roster.slice(0, 5).map((x) => (L.bond ? { ...x, ovr: x.ovr + L.bond, bondPlus: L.bond } : x));
@@ -1474,6 +1498,7 @@ function bossBanner(L, pas = []) {
   return `<div class="boss-banner"><span class="bb-glyph">${b.glyph}</span>
     <div class="bb-av">${Avatar.avatarSVG(p)}</div>
     <div class="bb-info"><b>五大 Boss 之「${b.glyph}」</b><span>${b.nick} · ${esc(b.star)} 坐镇</span>
+      ${b.intro ? `<span class="bb-intro">🏆 ${L.year} 冠军：${esc(b.intro)}</span>` : ''}
       <span class="bb-skill">⚡ 技能【${esc(b.skill.name)}】${esc(b.skill.desc)}</span>
       <span class="bb-skill">📼 有备而来：研究过你的录像，实力${bossGapText(E.bossGapOf(L.index))}</span>
       ${ban ? `<span class="bb-skill">🚫 本尊在此：你的传奇勋章「${esc(ban.name)}」这场不会发动${pas.includes(b.counter) ? '' : '（你还没有这枚）'}</span>` : ''}
@@ -1584,7 +1609,7 @@ const NAV = [
   { k: 'play', ic: '🏀', t: '比赛', page: () => hub, n: () => 0 },
   { k: 'team', ic: '👥', t: '阵容', page: () => myTeam, n: () => 0 },
   { k: 'pts', ic: '🎯', t: '加点', page: () => pointsPage, n: () => run.addPts || 0 },
-  { k: 'cards', ic: '🃏', t: '抽卡', page: () => cardsPage, n: () => (run.draws || 0) + chestReady() + (run.signing || run.chestOffer ? 1 : 0) },
+  { k: 'cards', ic: '🃏', t: '抽卡', page: () => cardsPage, n: () => (run.draws || 0) + chestReady() + (run.signing || run.chestOffer ? 1 : 0) + (dailyReady() ? 1 : 0) },
   { k: 'medal', ic: '🏅', t: '勋章', page: () => medalPage, n: () => run.passivePending || (run.passiveOffer ? 1 : 0) },
 ];
 // active = 当前页（null 收起）；只在挑战王朝阶段出现（新秀赛季之前、比赛直播中都不显示）
@@ -1974,6 +1999,11 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .luck-bar{position:relative;height:12px;border-radius:99px;background:rgba(255,255,255,.1);margin:6px 10px 10px 0}.luck-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#48C774,#9fe3b5)}
 .luck-bar .mk{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:18px;filter:drop-shadow(0 0 4px rgba(0,0,0,.6))}
 .chest-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* 11-30 每日签到 */
+.daily-card{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.14)}
+.daily-card.on{border-color:#FFD54A;background:radial-gradient(circle at 15% 0%,rgba(255,213,74,.22),transparent 70%),rgba(255,255,255,.04)}
+.daily-card .dc-txt{display:grid;gap:3px;min-width:0}.daily-card b{font-size:15px}.daily-card.on b{color:#FFD54A}.daily-card small{color:var(--muted);font-size:11px;line-height:1.4}
+.daily-card .btn{flex:none;width:auto;min-width:84px}
 .chest{display:grid;gap:4px;justify-items:center;text-align:center;padding:14px 10px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.14)}
 .chest.super{border-color:#FFD54A;background:radial-gradient(circle at 50% 20%,rgba(255,213,74,.22),transparent 70%),rgba(255,255,255,.04)}
 .chest-ico{font-size:40px}.chest b{font-size:15px}.chest.super b{color:#FFD54A}.chest small{color:var(--muted);font-size:11px}.chest-n{font-size:20px;font-weight:900}.chest .btn{width:100%}
@@ -2154,6 +2184,7 @@ body.has-nav .sticky-cta{bottom:calc(74px + env(safe-area-inset-bottom))}
 /* 打赢 Boss 的幸运值奖励（2026-11-29 起不再发 Boss 球员卡） */
 .boss-luck{margin:4px 0 0;color:#9fe3b5}
 .bb-skill{font-size:12px!important;color:#FFC2B8!important;margin-top:2px}
+.bb-intro{display:block;margin:2px 0 3px;padding:6px 8px;border-radius:10px;background:rgba(255,213,74,.08);border-left:3px solid rgba(255,213,74,.6);font-size:12px;line-height:1.55;color:#E8E1C8}
 .boss-beat{margin-top:6px;font-family:var(--display);font-size:18px;color:#FFD54A;text-shadow:0 0 14px rgba(255,213,74,.5)}
 .boss-banner{position:relative;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;overflow:hidden;background:linear-gradient(100deg,rgba(255,213,74,.22),rgba(242,140,40,.06) 60%,transparent);border:1px solid rgba(255,213,74,.55)}
 .bb-glyph{position:absolute;right:6px;top:50%;transform:translateY(-50%);font-family:var(--display);font-size:64px;line-height:1;color:rgba(255,213,74,.22);pointer-events:none}
