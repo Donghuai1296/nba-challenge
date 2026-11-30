@@ -461,7 +461,8 @@ const RANK_BADGE = { legend: '传奇卡' }; // 11-30 去掉金卡（90-94）：�
 function rankCard(p, rank, fresh) {
   const html = tallCard(p, { badge: RANK_BADGE[rank] });
   // 11-28：金卡（90-94）不再闪光，只有传奇卡（95+）刚翻开时闪一下
-  return rank === 'normal' ? html : html.replace('class="tcard', `class="tcard rank-${rank}${fresh && rank === 'legend' ? ' flash-legend' : ''}`);
+  // 11-30 用户：「金光闪光特效很突兀，去掉」——传奇卡刚翻开时不再闪亮，只留金边
+  return rank === 'normal' ? html : html.replace('class="tcard', `class="tcard rank-${rank}`);
 }
 // 传奇卡出场动画：和 10 连抽、选秀用同一个（game.js 的 walkout：位置 → 号码 → 球队 → 名字，2 秒，点屏幕跳过）
 function legendWalkout(p, done) {
@@ -1046,7 +1047,7 @@ function chestOpen(stage, sel = null) {
     drawCenter('frag');
   };
 }
-// ---------- 被动技能勋章：单独一页，3 枚勋章一键解锁，三选一（每枚普通 70%、传奇 30%，见 career.js 的 LEGEND_PASSIVE_RATE） ----------
+// ---------- 被动技能勋章：单独一页，3 枚勋章一键解锁，三选一（每枚普通 75%、传奇 25%（11-30 起），见 career.js 的 LEGEND_PASSIVE_RATE） ----------
 const PASSIVE_ICON = {
   tmac: '⏱️', jordan: '😈', lebron: '👑', magic: '🎩', diesel: '🦈', duncan: '🗿',
   klay: '💦', kobe: '🐍', manu: '🗡️', ai: '🔀', cp3: '🧠', pippen: '🛡️', mutombo: '⛰️', rodman: '🦖', shaq: '📮', rose: '🌹', carter: '🚀',
@@ -1263,10 +1264,9 @@ function medalStage(stage) {
       const legend = state === 'legend';
       medalBurst(medalEl(i).querySelector('.m-art'), legend ? '#FFD54A' : '#DDE4F0', legend ? 90 : 26);
       if (legend && !reduceMotion) {
-        goldFlash();
-        page.classList.remove('quake');
+        page.classList.remove('quake'); // 11-30 起不放整屏金光（goldFlash）
         void page.offsetWidth;
-        page.classList.add('quake', 'legend-hit');
+        page.classList.add('quake');
       }
       await wait(legend ? 450 : 120);
       if (!page.isConnected) { drawing = false; return; } // 动画期间页面被换掉了：停下（三枚已存进 run.passiveOffer，回来还能选）

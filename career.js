@@ -566,7 +566,7 @@
 
   // ================= 被动技能：每过 5 关三选一（定义在 engine.js 的 PASSIVES） =================
   const PASSIVE_EVERY = 3; // 每打赢 3 关抽一次（和五大 Boss 无关）
-  const LEGEND_PASSIVE_RATE = 0.30; // 抽到传奇被动的概率（每枚勋章）；11-28 用户改 15% → 30%（普通 70%）
+  const LEGEND_PASSIVE_RATE = 0.25; // 抽到传奇被动的概率（每枚勋章）；11-28 用户改 15% → 30%（普通 70%）；11-30 用户「下调一点点」→ 25%
   const PASSIVE_DRAWS = 3; // 每次 3 枚勋章
   // 传奇勋章保底（两个开关，现在都关着）：
   //   ① LEGEND_GUARANTEE_AT：打赢这几关的 Boss 后那次解锁，3 枚里至少 1 枚传奇

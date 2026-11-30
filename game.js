@@ -479,14 +479,8 @@ function walkoutLine(p) {
 // ③ 号码和位置冲向屏幕散开，大屏暗下来，顶部留「号码 | 位置」和球队 → ④ 球员卡亮起，名字、总评。全程 2 秒，点屏幕继续
 // 2026-11-28 用户：「95+ 特效做简易闪光」——全屏出场动画（号码 → 位置 → 球队 → 球员卡，2~3 秒）换成整屏闪一下金光（0.45 秒，
 //   不挡操作，一个空元素，不往页面写 HTML）。调用的地方（宝箱签下 95+、随机明星、抽卡组首发的传奇卡）不用改
+// 2026-11-30 用户：「金光闪光特效很突兀，去掉」——整屏金光不放了，直接往下走（调用的地方不用改）
 function walkout() {
-  walkQ = walkQ.then(() => new Promise((resolve) => {
-    if (reduceMotion) { resolve(); return; }
-    const fx = document.createElement('div');
-    fx.className = 'fx-flash';
-    document.body.appendChild(fx);
-    setTimeout(() => { fx.remove(); resolve(); }, 450);
-  }));
   return walkQ;
 }
 
@@ -543,10 +537,7 @@ function drawCards(players, { title, sub = '', done = '收下', host = null, wal
         await wait(ms);
       }
       el.classList.add('flipped');
-      if (r.level >= 4) {
-        el.classList.add('hi');
-        if (!reduceMotion) { flash.classList.remove('on'); void flash.offsetWidth; flash.classList.add('on'); }
-      }
+      if (r.level >= 4) el.classList.add('hi'); // 95+ 卡片弹一下（11-30 起不再闪金光）
       await wait(180);
       el.dataset.state = 'open';
       if (++opened === cards.length) finish();
