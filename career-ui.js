@@ -1390,7 +1390,7 @@ hub = function () {
   const canPromote = mi >= 5 && si >= 0 && same.length && me.ovr >= Math.max(...same.map((p) => p.ovr));
   const L = E.LEVELS[run.level];
   setStage(L); // 背景光换成这一关对手的队色
-  // Boss 跟着你变强（11-30）：显示的对手实力用 E.bossPower（不含 50% 发动的技能）
+  // Boss 跟着你变强（11-30）：显示的对手实力用 E.bossPower（不含按概率发动的技能）
   const mine = myPower(), opp = E.bossPower(run.level, mine), up = opp - L.power, pWin = winChance(mine - opp), total = mine + opp;
   const bd = bondOf(run.team), team = withBond(run.team), meB = team.find((p) => p.isMe);
   const pas = (run.passives || []).filter((k) => E.PASSIVES[k]); // 老存档里可能有已删掉的被动

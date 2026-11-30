@@ -344,28 +344,29 @@
   //   难度照样一关比一关强（每关 +0.5），和是哪支队无关
   // 每位 Boss 有专属技能（skill，真的改比赛结果，大厅横幅里写明）和挑战失败时的嘲讽（taunts，随机一句）
   // 2026-11-30 用户：Boss 关加难度——
-  //   ① 每个 Boss 的技能每场 50% 概率发动（BOSS_SKILL_RATE；以前魔、鲨、佛一直生效，皇六成，神满足条件就发动）
+  //   ① 每个 Boss 的技能每场按 BOSS_SKILL_RATE 概率发动（11-30 先定 50%，同一天用户又改成 30%；以前魔、鲨、佛一直生效，皇六成，神满足条件就发动）
+  const BOSS_SKILL_RATE = 0.3;
+  const SKILL_ON = `每场 ${Math.round(BOSS_SKILL_RATE * 100)}% 发动：`; // 技能说明的开头（大厅横幅、Boss 登场特效都显示）
   //   ② Boss 跟着你变强（BOSS_GAP）：Boss 实力至少是「你的实力 − gap」，魔 2、鲨 1、皇 0、佛 −1（比你强 1）、神 −2（比你强 2）
   //   ③ 本尊克制同名传奇勋章（counter）：Boss 在场，你那枚同名勋章这场不发动；邓肯 11-30 新加了自己的传奇勋章「大基本功」
   //   ④ 打赢 Boss 回 1 条命（career-ui.js 的 showResult）
   const BOSSES = [
     { year: 1987, team: '洛杉矶', key: 'mo', glyph: '魔', nick: '魔术师', star: '魔术师约翰逊', counter: 'magic',
-      skill: { key: 'showtime', name: 'Showtime', desc: '每场 50% 发动：洛杉矶快攻如潮，对手实力 +2' },
+      skill: { key: 'showtime', name: 'Showtime', desc: SKILL_ON + '洛杉矶快攻如潮，对手实力 +2' },
       taunts: ['这就是 Showtime，回去多看看录像吧。', '孩子，球是用来传的，不是用来送的。', '你跑得过我的快攻吗？显然不能。'] },
     { year: 2001, team: '洛杉矶', key: 'sha', glyph: '鲨', nick: '大鲨鱼', star: '沙奎尔·奥尼尔', counter: 'diesel',
-      skill: { key: 'paint', name: '篮下统治', desc: '每场 50% 发动：你的篮板 -25%，对手实力 +1.5' },
+      skill: { key: 'paint', name: '篮下统治', desc: SKILL_ON + '你的篮板 -25%，对手实力 +1.5' },
       taunts: ['篮下是我的地盘，回去多吃两碗饭再来。', '想挡我？先去健身房举两年铁。', '我罚球是不准，但打你够了。'] },
     { year: 2016, team: '克利夫兰', key: 'huang', glyph: '皇', nick: '小皇帝', star: '勒布朗·詹姆斯', counter: 'lebron',
-      skill: { key: 'comeback', name: '1 比 3 逆转', desc: '每场 50% 发动：克利夫兰落后 5 分以内时，第四节反扑 +3~6 分' },
+      skill: { key: 'comeback', name: '1 比 3 逆转', desc: SKILL_ON + '克利夫兰落后 5 分以内时，第四节反扑 +3~6 分' },
       taunts: ['1 比 3 我都能翻，你这点分差算什么？', '这一场，是送给克利夫兰的。', '别急着庆祝，比赛有四节。'] },
     { year: 2003, team: '圣安东尼奥', key: 'fo', glyph: '佛', nick: '石佛', star: '蒂姆·邓肯', counter: 'duncan',
-      skill: { key: 'rock', name: '稳如磐石', desc: '每场 50% 发动：比赛波动减半，很难爆冷；对手实力 +0.5' },
+      skill: { key: 'rock', name: '稳如磐石', desc: SKILL_ON + '比赛波动减半，很难爆冷；对手实力 +0.5' },
       taunts: ['未来是你的，但不是现在。', '基本功，才是篮球。', '打板进了，也算两分。'] },
     { year: 1996, team: '芝加哥', key: 'shen', glyph: '神', nick: '篮球之神', star: '迈克尔·乔丹', counter: 'jordan',
-      skill: { key: 'lastshot', name: '最后一投', desc: '每场 50% 发动：你只领先 1~3 分时，乔丹会在最后几秒绝杀' },
+      skill: { key: 'lastshot', name: '最后一投', desc: SKILL_ON + '你只领先 1~3 分时，乔丹会在最后几秒绝杀' },
       taunts: ['72 胜都没人拦得住，你也一样。', '我记住你了。下次，还是我赢。', '最后一投，永远交给我。'] },
   ];
-  const BOSS_SKILL_RATE = 0.5;
   const BOSS_GAP = [2, 1, 0, -1, -2]; // 按 BOSSES 的顺序：魔 鲨 皇 佛 神
   const BOSS_SLOTS = [5, 11, 17, 23, 29]; // 第 6、12、18、24、30 关（按上面的顺序）
   const bossTeams = BOSSES.map((b) => CHAMPIONS.find((c) => c.year === b.year && c.team === b.team));
@@ -568,7 +569,7 @@
     // 五大 Boss 技能：魔 Showtime（实力 +2）、鲨 篮下统治（实力 +1.5、你的篮板 -25%）、佛 稳如磐石（波动减半、实力 +0.5）
     //   同等实力下每个技能让你的胜率少 8~12 个百分点（scratchpad 的 bosscheck.js 模拟）
     //   皇 1 比 3 逆转、神 最后一投 是有条件才发动的，在下面
-    //   11-30：每场先掷一次，50% 发动（on）；没发动这场就没有技能。opts.bossSkill = true / false 可以指定（测试用）
+    //   11-30：每场先掷一次，按 BOSS_SKILL_RATE（30%）发动（on）；没发动这场就没有技能。opts.bossSkill = true / false 可以指定（测试用）
     const sk = L.boss ? L.boss.skill.key : null;
     const on = !!sk && (opts.bossSkill != null ? !!opts.bossSkill : rand() < BOSS_SKILL_RATE);
     // Boss 跟着你变强（bossPower）：实力至少是「你的实力 − gap」
@@ -625,7 +626,7 @@
     }
     // 皇「1 比 3 逆转」：骑士落后 5 分以内 → 第四节反扑 3~6 分（可能翻盘，也可能差一点）
     //   一开始是 8 分以内反扑 6~9 分，同等实力胜率从 48% 掉到 23%，太狠
-    //   11-30：「六成机会」改成开场那次 50% 发动（on），发动了、又落后 5 分以内就反扑
+    //   11-30：「六成机会」改成开场那次按 BOSS_SKILL_RATE 发动（on），发动了、又落后 5 分以内就反扑
     if (on && sk === 'comeback' && !tail && final[1] < final[0] && final[0] - final[1] <= 5) {
       final[1] += 3 + Math.floor(rand() * 4);
       if (final[0] === final[1]) final[1] += 1;
