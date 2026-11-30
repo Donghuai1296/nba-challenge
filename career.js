@@ -224,13 +224,8 @@
   const PICK_STARS = SUPERSTARS.filter((s) => SUPER_OVR.slice(0, PICK_COUNT).some(([n]) => n === s.name)).sort((a, b) => b.ovr - a.ovr);
   const STAR_BY_KEY = new Map([...E.STARS, ...SUPERSTARS].map((s) => [nameKey(s.name), s]));
   // 联盟里的球员：明星用游戏里的版本（MVP 榜保底评分），其余用虎扑数据
-  // 金卡球员：最强的 20 位非超级明星，评分提到 90-92（抽卡翻到会闪金光）
-  const GOLD_OVR = new Map([
-    ['卡尔-安东尼·唐斯', 92], ['乔尔·恩比德', 92], ['贾马尔·穆雷', 91], ['安东尼·戴维斯', 91], ['多诺万·米切尔', 91], ['库珀·弗拉格', 91], ['德文·布克', 91],
-    ['杰伦·约翰逊', 90], ['保罗·班凯罗', 90], ['斯科蒂·巴恩斯', 90], ['杰伦·布朗', 90], ['泰雷斯·哈利伯顿', 90],
-    ['小达里厄斯·阿卡夫', 90], ['德尼·阿夫迪亚', 90], ['弗朗茨·瓦格纳', 90], ['帕斯卡尔·西亚卡姆', 90],
-    ['巴姆·阿德巴约', 90], ['多曼塔斯·萨博尼斯', 90], ['奥斯汀·里夫斯', 90], ['杰伦·杜伦', 90],
-  ].map(([n, o]) => [nameKey(n), o]));
+  // 金卡球员（GOLD_OVR：最强的 20 位非超级明星评分提到 90-92）2026-11-30 用户说「不要金卡这个设定，只要95+的是球星卡」→ 去掉，
+  //   这 20 人和其他人一样按下面的产量曲线评分（最高 89）；只有 SUPER_OVR 的 17 位 95+ 是球星卡（传奇卡）
   // 其余球员的评分：按综合产量排名，映射到 62-89 的曲线（类似 2K：顶尖的少，中间的多）
   // 综合产量 = 得分 + 0.7 篮板 + 1.2 助攻 + 1.5 抢断 + 1.2 盖帽；本季场次少的往「普通轮换球员」拉，免得打 1 场就 80
   const prod = (p) => p.pts + 0.7 * p.reb + 1.2 * p.ast + 1.5 * p.stl + 1.2 * p.blk;
@@ -239,7 +234,7 @@
     if (p.season === '本季') { const w = (p.gp || 0) / ((p.gp || 0) + 6); return w * prod(p) + (1 - w) * 9; }
     return prod(p) * 0.85; // 本季几乎没上场（伤病等），看往季，打个折
   };
-  const pinned = (n) => STAR_BY_KEY.has(nameKey(n)) || GOLD_OVR.has(nameKey(n));
+  const pinned = (n) => STAR_BY_KEY.has(nameKey(n));
   const RATED = new Map();
   {
     const rest = Object.values(LEAGUE.teams).flat().filter((p) => !pinned(p.name)).sort((a, b) => scoreOf(b) - scoreOf(a));
@@ -248,8 +243,6 @@
   const rosterOf = (code) => (LEAGUE.teams[code] || []).map((p) => {
     const s = STAR_BY_KEY.get(nameKey(p.name));
     const q = s ? { ...s, team: code, num: p.num } : p;
-    const g = GOLD_OVR.get(nameKey(p.name));
-    if (g) return { ...q, ovr: Math.max(q.ovr, g) };
     const r = RATED.get(nameKey(p.name));
     return r ? { ...q, ovr: r } : q;
   }).sort((a, b) => b.ovr - a.ovr);
@@ -292,22 +285,24 @@
     });
     return { team, mates, bench: roster.slice(0, 7).map((b) => ({ ...b, team })) };
   }
-  // 抽卡组首发：明星固定在自己的位置；其余 4 个位置各抽 1 张卡（全联盟同位置、总评 80-92），位置不重复。
+  // 抽卡组首发：明星固定在自己的位置；其余 4 个位置各抽 1 张卡（全联盟同位置），位置不重复。
+  //   2026-11-30 用户：「开局队友改成85+1个，80+3个」→ 随机一个位置抽 85+，另外三个抽 80~84（以前 4 张都是 80-92）
   // 玩家默认替补；替补席再自动补 6 人（本队总评 ≤80 的随机，不够从联盟补）
-  const DRAW_RANGE = [80, 92];
+  const DRAW_SLOTS = [[85, 94], [80, 84], [80, 84], [80, 84]]; // 金卡去掉以后现役非球星最高 89，85+ 实际是 85~89
   const BENCH_MAX = 80;
   const BENCH_MIN = 65;
-  const LEGEND_RATE = 0.05; // 每张卡 5% 翻出传奇卡
+  const LEGEND_RATE = 0.05; // 每张卡 5% 翻出传奇卡（95+ 球星卡，11-30 不变）
   // 传奇卡：本赛季 95+ 的现役超级明星（开局队友必须是本赛季的，不出历史球员）
   const LEGENDS = SUPERSTARS.filter((p) => p.ovr >= 95).map((p) => ({ ...p, from: '现役', season: '本季', legendYear: '2026-27', legendTeam: CITY[p.team] || '' }));
-  const cardRank = (ovr) => (ovr >= 95 ? 'legend' : ovr >= 90 ? 'gold' : 'normal');
+  const cardRank = (ovr) => (ovr >= 95 ? 'legend' : 'normal'); // 11-30 起没有金卡（90-94）这一档
   function drawMates(star, me, rand = Math.random, legendRate = LEGEND_RATE) {
     const team = teamOfName(star.name);
     const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     const used = new Set([nameKey(star.name)]);
     const pool = Object.keys(LEAGUE.teams).filter((c) => c !== team).flatMap((c) => rosterOf(c).map((p) => ({ ...p, from: '现役' })));
-    const [lo, hi] = DRAW_RANGE;
-    const cards = E.POS.filter((p) => p !== star.pos).map((pos) => {
+    const slots = shuffle(DRAW_SLOTS); // 哪个位置拿到 85+ 那张：随机
+    const cards = E.POS.filter((p) => p !== star.pos).map((pos, si) => {
+      const [lo, hi] = slots[si];
       // 小概率翻出传奇卡：同位置的本赛季现役超级明星（比如 2026-27 杜兰特），同位置没有就照常抽普通卡
       if (rand() < legendRate) {
         const legends = LEGENDS.filter((p) => p.pos === pos && !used.has(nameKey(p.name)));

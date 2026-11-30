@@ -457,7 +457,7 @@ function pickStarCareer(selected = null) {
   document.getElementById('ok').onclick = () => go(lookPage, s, () => joinTeam(s));
 }
 // 抽卡组首发：明星固定，其余 4 个位置各翻 1 张卡；95+ 传奇卡闪金光 1 秒（11-28 起 90+ 金卡不再闪）
-const RANK_BADGE = { legend: '传奇卡', gold: '金卡' };
+const RANK_BADGE = { legend: '传奇卡' }; // 11-30 去掉金卡（90-94）：只有 95+ 是球星卡
 function rankCard(p, rank, fresh) {
   const html = tallCard(p, { badge: RANK_BADGE[rank] });
   // 11-28：金卡（90-94）不再闪光，只有传奇卡（95+）刚翻开时闪一下
