@@ -981,10 +981,10 @@ function chestOpen(stage, sel = null) {
   const weakest = blockers.find(Boolean); // 替补里最弱的人（谁都签不了时说明用）
   const selP = sel !== null ? players[sel] : null;
   stage.innerHTML = `<section class="draft-head"><p class="eyebrow">${c.icon} ${c.name}</p><p class="muted small">${c.desc} · 总评从高到低</p></section>
-    <div class="mgrid chest-grid">${players.map((p, i) => `<div class="cslot ${sel === i ? 'sel' : ''}" data-i="${i}" role="button" aria-label="选 ${esc(p.name)}">
+    <div class="mgrid chest-grid">${players.map((p, i) => `<div class="cslot ${sel === i ? 'sel' : ''}${rec === i ? ' rec' : ''}" data-i="${i}" role="button" aria-label="选 ${esc(p.name)}">
       ${miniCard(shownAs(p), { sel: sel === i })}
       <small class="c-src">${esc(srcOf(p))}</small>
-      ${rec === i ? '<span class="rec-tag">推荐</span>' : ''}${gainTag(gains[i], i)}</div>`).join('')}</div>
+      ${rec === i ? '<span class="rec-tag">⭐ 推荐</span>' : ''}${gainTag(gains[i], i)}</div>`).join('')}</div>
     ${rec !== null ? `<p class="chest-rec">💡 推荐 <b>${esc(short(players[rec].name))}</b>：${recText(players[rec], gains[rec])}</p>`
       : `<p class="chest-rec">💡 这一箱的人都不比你替补里最弱的${weakest ? ` ${esc(short(weakest.name))}（${weakest.ovr}）` : '人'}强，签进来阵容会变弱。挑一个换成幸运值吧</p>`}
     <div class="mp-act">${!selP ? '<p class="small muted" style="text-align:center">👆 点一名球员</p>'
@@ -2025,10 +2025,14 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .cslot .gcard{width:100%;cursor:pointer;border-radius:14px;transition:transform .15s,box-shadow .15s}
 .cslot.sel .gcard{transform:translateY(-3px);box-shadow:0 0 0 2.5px #FFD54A,0 6px 18px rgba(255,213,74,.35)}
 .chest-grid{row-gap:6px;margin:2px 0 4px}
-.chest-grid .cslot{padding-top:12px}.chest-grid .rec-tag{top:-2px}
+.chest-grid .cslot{padding-top:16px}.chest-grid .rec-tag{top:-3px} /* 11-30 角标变大：卡往下让一点，别挡住总评 */
 .cslot .mcard{transition:transform .15s}.cslot.sel .mcard{transform:translateY(-3px)}
 .c-src{font-size:9.5px;color:var(--muted);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.rec-tag{position:absolute;top:-7px;left:50%;transform:translateX(-50%);z-index:3;padding:1px 7px;border-radius:999px;background:#2ECC71;color:#062312;font-size:10px;font-weight:900;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.rec-tag{position:absolute;top:-7px;left:50%;transform:translateX(-50%);z-index:3;padding:2px 9px;border-radius:999px;background:linear-gradient(180deg,#FFE38A,#F2B632);color:#3A2400;font-size:11px;font-weight:900;white-space:nowrap;letter-spacing:.5px;box-shadow:0 0 0 1px rgba(255,255,255,.35) inset,0 2px 8px rgba(242,182,50,.55);animation:recGlow 1.8s ease-in-out infinite}
+/* 11-30：宝箱推荐的卡——金色「⭐ 推荐」角标轻轻呼吸；没被选中时卡片也留一圈淡金边，换选别人后还能一眼找回推荐的那张 */
+@keyframes recGlow{0%,100%{box-shadow:0 0 0 1px rgba(255,255,255,.35) inset,0 2px 8px rgba(242,182,50,.45)}50%{box-shadow:0 0 0 1px rgba(255,255,255,.35) inset,0 2px 14px rgba(255,213,74,.9)}}
+@media (prefers-reduced-motion:reduce){.rec-tag{animation:none}}
+.chest-grid .cslot.rec:not(.sel) .mcard{box-shadow:0 0 0 1.5px rgba(255,213,74,.6)}
 .cg{font-size:10px;font-weight:800;white-space:nowrap}.cg.up{color:#5EF2A0}.cg.bench{color:#9fb0ff}.cg.none{color:var(--muted);font-weight:600}
 .chest-rec{margin:6px 0 2px;padding:8px 10px;border-radius:12px;background:rgba(46,204,113,.1);border:1px solid rgba(46,204,113,.35);font-size:13px;line-height:1.5}
 .chest-rec b{color:#5EF2A0}
