@@ -147,17 +147,26 @@ function ringSVG(ovr) {
 }
 // 卡面水印印的是英文城市名（不印队名），长的城市名缩小字号，免得只露出半截
 const wordFit = (w) => (w.length >= 11 ? ' w3' : w.length >= 8 ? ' w2' : '');
+// 现役球员卡的卡框（2026-12-03 用户用 AI 生成的 4 张，img/frames/，scripts/card-frames.js 出图）：
+//   用户定的分档：70 以下铜、70–79 银、80–94 金、95+ superstar。历史冠军队球员先不加（他们的 from 是「1996 芝加哥」这种）
+//   卡框原图中间有「26-27」字样，会挡脸 → 用户：「挡脸把数字调到下方」：卡框里的字清掉，名字下面用金属色小字写 26-27
+const isActive = (p) => !!p && (p.isMe || p.from === '现役' || p.season === '本季');
+const frameTier = (p) => (!isActive(p) ? '' : p.ovr >= 95 ? 'superstar' : p.ovr >= 80 ? 'gold' : p.ovr >= 70 ? 'silver' : 'bronze');
+const frameCls = (p) => { const t = frameTier(p); return t ? ` fr fr-${t}` : ''; };
+const FRAME_ART = '<i class="fr-art" aria-hidden="true"></i>';
+const frameTag = (p) => (frameTier(p) === 'superstar' ? '<span class="fr-tag"><b>SUPERSTAR </b>26-27</span>' : '<span class="fr-tag">26-27</span>');
 function tallCard(p, opts = {}) {
   const { kit, num } = Avatar.kitOf(p);
   const [first, last] = splitName(p.name);
   const tag = opts.button ? 'button' : 'div';
-  return `<${tag} class="tcard ${opts.sel ? 'sel' : ''} ${opts.dim ? 'dim' : ''}" style="--c1:${kit.primary};--c2:${kit.secondary}" ${opts.attrs || ''}>
+  const fr = frameCls(p);
+  return `<${tag} class="tcard${fr} ${opts.sel ? 'sel' : ''} ${opts.dim ? 'dim' : ''}" style="--c1:${kit.primary};--c2:${kit.secondary}" ${opts.attrs || ''}>
     <div class="tc-word${wordFit(kit.word)}">${kit.word}</div>
-    <div class="tc-fig">${Avatar.avatarSVG(p, { bare: true })}</div>
+    <div class="tc-fig">${Avatar.avatarSVG(p, { bare: true })}</div>${fr ? FRAME_ART : ''}
     <div class="tc-ring">${ringSVG(p.ovr)}</div>
     <div class="tc-meta">${num !== undefined ? `#${esc(num)}<br>` : ''}${E.POS_LABEL[p.pos] || ''}${p.bondPlus ? `<br><span class="tc-bond">🔗+${esc(p.bondPlus)}</span>` : ''}</div>
     ${opts.badge ? `<div class="tc-badge">${opts.badge}</div>` : ''}
-    <div class="tc-name">${first ? `<small>${esc(first)}</small>` : ''}<b${last.length >= 9 ? ' class="xl"' : last.length >= 7 ? ' class="lg"' : ''}>${esc(last)}</b></div>
+    <div class="tc-name">${first ? `<small>${esc(first)}</small>` : ''}<b${last.length >= 9 ? ' class="xl"' : last.length >= 7 ? ' class="lg"' : ''}>${esc(last)}</b>${fr ? frameTag(p) : ''}</div>
   </${tag}>`;
 }
 // 顶部详情面板（类似 2K 阵容编辑器的上方大卡）
@@ -277,11 +286,12 @@ function miniCard(p, opts = {}) {
   const tag = opts.button ? 'button' : 'div';
   // opts.rank：legend / gold 加金边（抽卡组首发的传奇卡、金卡）；opts.badge：右上角位置下面的小角标（核心、传奇卡…）
   const rank = opts.rank && opts.rank !== 'normal' ? ` rank-${opts.rank}` : '';
-  return `<${tag} class="mcard${opts.sel ? ' sel' : ''}${p.isMe ? ' me' : ''}${rank}" style="--c1:${kit.primary}" ${opts.attrs || ''}>
+  const fr = frameCls(p); // 现役球员加卡框（小卡太小，不写 26-27）
+  return `<${tag} class="mcard${fr}${opts.sel ? ' sel' : ''}${p.isMe ? ' me' : ''}${rank}" style="--c1:${kit.primary}" ${opts.attrs || ''}>
     <span class="mc-ovr num" style="color:${ringColor(p.ovr)}">${p.ovr}</span><span class="mc-pos">${E.POS_LABEL[p.pos] || ''}</span>
     ${p.bondPlus ? `<span class="mc-bond">🔗+${p.bondPlus}</span>` : ''}
     ${opts.badge ? `<span class="mc-badge">${opts.badge}</span>` : ''}
-    <div class="mc-fig">${Avatar.avatarSVG(p, { bare: true })}</div>
+    <div class="mc-fig">${Avatar.avatarSVG(p, { bare: true })}</div>${fr ? FRAME_ART : ''}
     ${p.isMe ? '<span class="mc-me">我</span>' : ''}<b class="mc-name${short(p.name).length >= 6 ? ' xs' : short(p.name).length >= 5 ? ' sm' : ''}">${esc(short(p.name))}</b>
   </${tag}>`;
 }
@@ -360,11 +370,10 @@ const go = (fn, ...args) => {
 };
 
 /* ---------- 抽卡动画 ---------- */
+// 2026-12-03 用户定卡的档次：70 以下铜、70–79 银、80–94 金、95+ superstar（和现役卡框一致；以前 85–89 紫卡、80–84 蓝卡）
 const RARITY = [
   { min: 95, cls: 'r-legend', label: '传 奇', level: 4 },
-  { min: 90, cls: 'r-gold', label: '金 卡', level: 3 },
-  { min: 85, cls: 'r-purple', label: '紫 卡', level: 2 },
-  { min: 80, cls: 'r-blue', label: '蓝 卡', level: 1 },
+  { min: 80, cls: 'r-gold', label: '金 卡', level: 3 },
   { min: 70, cls: 'r-silver', label: '银 卡', level: 0 },
   { min: 0, cls: 'r-bronze', label: '铜 卡', level: 0 },
 ];
@@ -489,11 +498,12 @@ function walkout() {
 function gcardFront(p0) {
   const p = shownAs(p0);
   const { kit, num } = Avatar.kitOf(p);
+  const fr = frameCls(p); // 现役球员：卡框 + 「现役」那一行换成金属色的 26-27（drawCards 给 .gcard 加同样的 fr 类）
   return `<div class="g-team" style="--c1:${kit.primary}"></div>
     <div class="g-ring">${ringSVG(p.ovr)}</div>
     <div class="g-meta">${num !== undefined && num !== null && num !== '' ? `#${esc(num)}<br>` : ''}${E.POS_LABEL[p.pos] || ''}</div>
-    <div class="g-fig">${Avatar.avatarSVG(p, { bare: true })}</div>
-    <div class="g-name"><div class="rar">${rarityOf(p).label}</div><div class="nm"><span class="nm-l">${esc(p.name)}</span><span class="nm-s">${esc(short(p.name))}</span></div><div class="st">${p.from && p.from !== '现役' ? esc(p.from.replace(/^\d{2}(\d{2}) (.+)$/, (m, y, t) => `'${y} ${E.nick(t)}`)) : '现役'}</div></div>`;
+    <div class="g-fig">${Avatar.avatarSVG(p, { bare: true })}</div>${fr ? FRAME_ART : ''}
+    <div class="g-name"><div class="rar">${rarityOf(p).label}</div><div class="nm"><span class="nm-l">${esc(p.name)}</span><span class="nm-s">${esc(short(p.name))}</span></div><div class="st">${fr ? frameTag(p) : p.from && p.from !== '现役' ? esc(p.from.replace(/^\d{2}(\d{2}) (.+)$/, (m, y, t) => `'${y} ${E.nick(t)}`)) : '现役'}</div></div>`;
 }
 function drawCards(players, { title, sub = '', done = '收下', host = null, walk = true }) {
   return new Promise((resolve) => {
@@ -506,7 +516,7 @@ function drawCards(players, { title, sub = '', done = '收下', host = null, wal
     ov.innerHTML = `
       <div><h2>${esc(title)}</h2>${sub ? `<p class="sub">${esc(sub)}</p>` : ''}</div>
       <div class="deck ${n > 4 ? 'many' : ''}${wrap ? ' wrap' : ''}" style="--cols:${cols}">
-        ${players.map((p, i) => `<div class="gcard ${rarityOf(p).cls}" data-i="${i}" role="button" aria-label="翻开第 ${i + 1} 张卡">
+        ${players.map((p, i) => `<div class="gcard ${rarityOf(p).cls}${frameCls(shownAs(p))}" data-i="${i}" role="button" aria-label="翻开第 ${i + 1} 张卡">
             <div class="inner">
               <div class="face back"></div>
               <div class="face front">${gcardFront(p)}</div>

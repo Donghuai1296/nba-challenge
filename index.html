@@ -377,6 +377,54 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .gcard.r-legend .front::before { z-index: 0; }
 .gcard.r-legend .front > * { position: absolute; }
 
+/* ---------- 现役球员卡的卡框（2026-12-03，用户用 AI 生成的 4 张；img/frames/*.webp 由 scripts/card-frames.js 出图）----------
+   70 以下铜、70–79 银、80–94 金、95+ superstar（game.js 的 frameTier）。层次：底色、照片 < 卡框 < 总评圈、号码；名字栏在卡框下面（卡框的下边压住名字栏底部）
+   卡框尺寸（占卡片的比例）：左右边各约 9.3% 宽；上下边各约 7% 高，上下正中的徽章再往里伸约 1.5% 高。
+   左上角护片上有原图的「AI生成」水印（约占左边 17% 宽、上面 5% 高），总评圈放在它下面，不盖住 */
+.fr-art { position: absolute; top:0;right:0;bottom:0;left:0; z-index: 1; pointer-events: none; background: center / 100% 100% no-repeat; }
+.fr-bronze .fr-art { background-image: url("img/frames/bronze.webp"); }
+.fr-silver .fr-art { background-image: url("img/frames/silver.webp"); }
+.fr-gold .fr-art { background-image: url("img/frames/gold.webp"); }
+.fr-superstar .fr-art { background-image: url("img/frames/superstar.webp"); }
+/* 名字下面的 26-27（原图里这几个字在卡框正中，挡脸 → 挪到下方）：金属色小字，跟卡框同色 */
+.fr-tag { display: block; margin-top: 1px; font: 800 9px/1.2 var(--num); letter-spacing: 0.12em; white-space: nowrap; color: #F2C94C; }
+.fr-silver .fr-tag { color: #C9D2E3; }
+.fr-bronze .fr-tag { color: #D08A4E; }
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .fr-tag { background-image: linear-gradient(180deg, #FFF6D0, #F2C94C 55%, #A8751E); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .fr-silver .fr-tag { background-image: linear-gradient(180deg, #FFFFFF, #C9D2E3 55%, #7D8899); }
+  .fr-bronze .fr-tag { background-image: linear-gradient(180deg, #FFE2C4, #D08A4E 55%, #7A4420); }
+}
+.fr-tag b, .tc-name .fr-tag b { display: inline; font-size: inherit; font-weight: 800; } /* 别吃到 .tc-name b（名字大字）的样式 */
+/* 竖版大卡（选人、阵容、抽卡组首发、签约） */
+.tcard.fr, .tcard.fr.rank-legend, .tcard.fr.rank-gold { border: 0; border-radius: 4px; }
+.tcard.fr .tc-fig { left: 8%; right: 8%; top: 10%; bottom: 21%; }
+.tcard.fr .tc-ring { top: 7.6%; left: 10.5%; width: 34%; z-index: 2; }
+.tcard.fr .tc-meta { top: 7.6%; right: 11%; z-index: 2; }
+.tcard.fr .tc-badge { right: 11%; bottom: 36%; z-index: 2; }
+.tcard.fr .tc-name { padding: 4px 9% 12.5%; }
+.tcard .fr-tag { letter-spacing: 0.04em; } /* 一行 3 张的窄卡上「SUPERSTAR 26-27」放得下 */
+/* 抽卡、球星包翻开的卡 */
+.gcard.fr .front { border: 0; border-radius: 4px; box-shadow: 0 8px 22px rgba(0,0,0,0.5); }
+.gcard.fr .front::before { display: none; }
+.cslot .gcard.fr { border-radius: 4px; }
+.gcard.fr .g-ring { top: 7.6%; left: 10.5%; width: 34%; z-index: 3; }
+.gcard.fr .g-meta { top: 7.6%; right: 11%; z-index: 3; }
+.gcard.fr .g-fig { left: 8%; right: 8%; top: 11%; bottom: 27%; }
+.gcard.fr .g-name { z-index: 0; padding: 3px 10% 12.5%; }
+.deck.many .gcard.fr .g-name { padding: 2px 9% 12%; }
+.deck.many .fr-tag { letter-spacing: 0.06em; }
+.deck.many .fr-tag b { display: none; } /* 十连抽小卡只写 26-27 */
+/* 小号竖卡（阵容一排 5 张）：太小，只加卡框，不写 26-27 */
+.mcard.fr, .mcard.fr.me, .mcard.fr.rank-legend, .mcard.fr.rank-gold { border: 0; border-radius: 3px; }
+.mcard.fr .mc-ovr { top: 8%; left: 12%; }
+.mcard.fr .mc-pos { top: 8.5%; right: 12%; }
+.mcard.fr .mc-bond { top: calc(8% + 16px); left: 11%; }
+.mcard.fr .mc-badge { top: calc(8% + 15px); right: 11%; }
+.mcard.fr .mc-fig { left: 6%; right: 6%; top: 11%; bottom: 22%; }
+.mcard.fr .mc-name { z-index: 0; padding: 2px 10% 12%; }
+.mcard.fr .mc-me { bottom: calc(12% + 17px); right: 11%; }
+
 /* 位置标签 */
 .pos { display: inline-block; font-size: 11px; font-weight: 700; padding: 0 6px; margin-right: 6px; border-radius: 5px; vertical-align: 1px; color: #0E1422; }
 .pos-PG { background: #6FC3FF; }
@@ -405,8 +453,6 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @keyframes starIn { 0% { transform: scale(0.4) rotate(-10deg); opacity: 0; } 35% { transform: scale(1.12) rotate(2deg); opacity: 1; } 60% { transform: scale(1); } 100% { transform: scale(1.04); } }
 @keyframes whiteFlash { 0% { opacity: 0.95; } 30% { opacity: 0; } 70% { opacity: 0; } 85% { opacity: 0.5; } 100% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .star-flash .rays, .star-flash .star-card, .star-flash .white { animation: none; } }
-.r-blue { --rc: #4FA3FF; }
-.r-purple { --rc: #B57BFF; }
 .r-gold { --rc: #F2C14E; }
 .r-legend { --rc: #FFD36B; }
 @media (prefers-reduced-motion: reduce) {
