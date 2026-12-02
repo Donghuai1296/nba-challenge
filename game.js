@@ -147,14 +147,17 @@ function ringSVG(ovr) {
 }
 // 卡面水印印的是英文城市名（不印队名），长的城市名缩小字号，免得只露出半截
 const wordFit = (w) => (w.length >= 11 ? ' w3' : w.length >= 8 ? ' w2' : '');
-// 现役球员卡的卡框（2026-12-03 用户用 AI 生成的 4 张，img/frames/，scripts/card-frames.js 出图）：
-//   用户定的分档：70 以下铜、70–79 银、80–94 金、95+ superstar。历史冠军队球员先不加（他们的 from 是「1996 芝加哥」这种）
-//   卡框原图中间有「26-27」字样，会挡脸 → 用户：「挡脸把数字调到下方」：卡框里的字清掉，名字下面用金属色小字写 26-27
+// 球员卡的卡框（2026-12-03 用户用 AI 生成的 4 张，img/frames/，scripts/card-frames.js 出图）：
+//   用户定的分档：70 以下铜、70–79 银、80–94 金、95+ superstar。先做了现役，同一天用户说历史球员「还是用这个逻辑重新做」→ 所有球员卡都加
+//   卡框原图中间有「26-27」字样，会挡脸 → 用户：「挡脸把数字调到下方」：卡框里的字清掉，名字下面用金属色小字写赛季：
+//   现役写 26-27；历史冠军队球员写夺冠那年和城市（'96 芝加哥，和以前抽卡卡面上那行一样）
 const isActive = (p) => !!p && (p.isMe || p.from === '现役' || p.season === '本季');
-const frameTier = (p) => (!isActive(p) ? '' : p.ovr >= 95 ? 'superstar' : p.ovr >= 80 ? 'gold' : p.ovr >= 70 ? 'silver' : 'bronze');
-const frameCls = (p) => { const t = frameTier(p); return t ? ` fr fr-${t}` : ''; };
+const frameTier = (p) => (p.ovr >= 95 ? 'superstar' : p.ovr >= 80 ? 'gold' : p.ovr >= 70 ? 'silver' : 'bronze');
+const frameCls = (p) => ` fr fr-${frameTier(p)}`;
 const FRAME_ART = '<i class="fr-art" aria-hidden="true"></i>';
-const frameTag = (p) => (frameTier(p) === 'superstar' ? '<span class="fr-tag"><b>SUPERSTAR </b>26-27</span>' : '<span class="fr-tag">26-27</span>');
+const seasonOf = (p) => (isActive(p) ? '26-27' : esc(String(p.from || '').replace(/^\d{2}(\d{2}) (.+)$/, (m, y, t) => `'${y} ${E.nick(t)}`)));
+// superstar 前面加 SUPERSTAR；历史球员的城市名长，SUPERSTAR 单独一行（.own）
+const frameTag = (p) => `<span class="fr-tag">${frameTier(p) === 'superstar' ? `<b${isActive(p) ? '' : ' class="own"'}>SUPERSTAR </b>` : ''}${seasonOf(p)}</span>`;
 function tallCard(p, opts = {}) {
   const { kit, num } = Avatar.kitOf(p);
   const [first, last] = splitName(p.name);
@@ -286,7 +289,7 @@ function miniCard(p, opts = {}) {
   const tag = opts.button ? 'button' : 'div';
   // opts.rank：legend / gold 加金边（抽卡组首发的传奇卡、金卡）；opts.badge：右上角位置下面的小角标（核心、传奇卡…）
   const rank = opts.rank && opts.rank !== 'normal' ? ` rank-${opts.rank}` : '';
-  const fr = frameCls(p); // 现役球员加卡框（小卡太小，不写 26-27）
+  const fr = frameCls(p); // 卡框（小卡太小，不写赛季）
   return `<${tag} class="mcard${fr}${opts.sel ? ' sel' : ''}${p.isMe ? ' me' : ''}${rank}" style="--c1:${kit.primary}" ${opts.attrs || ''}>
     <span class="mc-ovr num" style="color:${ringColor(p.ovr)}">${p.ovr}</span><span class="mc-pos">${E.POS_LABEL[p.pos] || ''}</span>
     ${p.bondPlus ? `<span class="mc-bond">🔗+${p.bondPlus}</span>` : ''}
@@ -498,12 +501,12 @@ function walkout() {
 function gcardFront(p0) {
   const p = shownAs(p0);
   const { kit, num } = Avatar.kitOf(p);
-  const fr = frameCls(p); // 现役球员：卡框 + 「现役」那一行换成金属色的 26-27（drawCards 给 .gcard 加同样的 fr 类）
+  const fr = frameCls(p); // 卡框 + 名字下面那一行换成金属色的赛季（现役 26-27、历史 '96 芝加哥）；drawCards 给 .gcard 加同样的 fr 类
   return `<div class="g-team" style="--c1:${kit.primary}"></div>
     <div class="g-ring">${ringSVG(p.ovr)}</div>
     <div class="g-meta">${num !== undefined && num !== null && num !== '' ? `#${esc(num)}<br>` : ''}${E.POS_LABEL[p.pos] || ''}</div>
     <div class="g-fig">${Avatar.avatarSVG(p, { bare: true })}</div>${fr ? FRAME_ART : ''}
-    <div class="g-name"><div class="rar">${rarityOf(p).label}</div><div class="nm"><span class="nm-l">${esc(p.name)}</span><span class="nm-s">${esc(short(p.name))}</span></div><div class="st">${fr ? frameTag(p) : p.from && p.from !== '现役' ? esc(p.from.replace(/^\d{2}(\d{2}) (.+)$/, (m, y, t) => `'${y} ${E.nick(t)}`)) : '现役'}</div></div>`;
+    <div class="g-name"><div class="rar">${rarityOf(p).label}</div><div class="nm"><span class="nm-l">${esc(p.name)}</span><span class="nm-s">${esc(short(p.name))}</span></div><div class="st">${frameTag(p)}</div></div>`;
 }
 function drawCards(players, { title, sub = '', done = '收下', host = null, walk = true }) {
   return new Promise((resolve) => {

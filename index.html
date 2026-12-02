@@ -377,7 +377,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .gcard.r-legend .front::before { z-index: 0; }
 .gcard.r-legend .front > * { position: absolute; }
 
-/* ---------- 现役球员卡的卡框（2026-12-03，用户用 AI 生成的 4 张；img/frames/*.webp 由 scripts/card-frames.js 出图）----------
+/* ---------- 球员卡的卡框（2026-12-03，用户用 AI 生成的 4 张；img/frames/*.webp 由 scripts/card-frames.js 出图；先做现役，同日历史球员也加上）----------
    70 以下铜、70–79 银、80–94 金、95+ superstar（game.js 的 frameTier）。层次：底色、照片 < 卡框 < 总评圈、号码；名字栏在卡框下面（卡框的下边压住名字栏底部）
    卡框尺寸（占卡片的比例）：左右边各约 9.3% 宽；上下边各约 7% 高，上下正中的徽章再往里伸约 1.5% 高。
    左上角护片上有原图的「AI生成」水印（约占左边 17% 宽、上面 5% 高），总评圈放在它下面，不盖住 */
@@ -396,6 +396,8 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .fr-bronze .fr-tag { background-image: linear-gradient(180deg, #FFE2C4, #D08A4E 55%, #7A4420); }
 }
 .fr-tag b, .tc-name .fr-tag b { display: inline; font-size: inherit; font-weight: 800; } /* 别吃到 .tc-name b（名字大字）的样式 */
+.fr-tag b.own, .tc-name .fr-tag b.own { display: block; } /* 历史球员：SUPERSTAR 单独一行，下面写「'96 芝加哥」 */
+.fr-tag { overflow: hidden; text-overflow: ellipsis; } /* 城市名特别长时省略，不顶出卡框 */
 /* 竖版大卡（选人、阵容、抽卡组首发、签约） */
 .tcard.fr, .tcard.fr.rank-legend, .tcard.fr.rank-gold { border: 0; border-radius: 4px; }
 .tcard.fr .tc-fig { left: 8%; right: 8%; top: 10%; bottom: 21%; }
@@ -413,7 +415,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .gcard.fr .g-fig { left: 8%; right: 8%; top: 11%; bottom: 27%; }
 .gcard.fr .g-name { z-index: 0; padding: 3px 10% 12.5%; }
 .deck.many .gcard.fr .g-name { padding: 2px 9% 12%; }
-.deck.many .fr-tag { letter-spacing: 0.06em; }
+.deck.many .fr-tag { letter-spacing: 0; }
 .deck.many .fr-tag b { display: none; } /* 十连抽小卡只写 26-27 */
 /* 小号竖卡（阵容一排 5 张）：太小，只加卡框，不写 26-27 */
 .mcard.fr, .mcard.fr.me, .mcard.fr.rank-legend, .mcard.fr.rank-gold { border: 0; border-radius: 3px; }
