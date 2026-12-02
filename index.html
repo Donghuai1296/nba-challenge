@@ -378,11 +378,12 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .gcard.r-legend .front > * { position: absolute; }
 
 /* ---------- 球员卡的卡框（2026-12-03，用户用 AI 生成的 4 张；img/frames/*.webp 由 scripts/card-frames.js 出图；先做现役，同日历史球员也加上）----------
-   70 以下铜、70–79 银、80–94 金、95+ superstar（game.js 的 frameTier）。层次：底色、照片 < 卡框 < 总评圈、号码；名字栏在卡框下面（卡框的下边压住名字栏底部）
+   12-03 第二版 5 档：69 以下铜、70–79 蓝、80–89 银（白银配金饰的新图）、90–94 金、95+ 黑金（superstar.webp）（game.js 的 frameTier）。层次：底色、照片 < 卡框 < 总评圈、号码；名字栏在卡框下面（卡框的下边压住名字栏底部）
    卡框尺寸（占卡片的比例）：左右边各约 9.3% 宽；上下边各约 7% 高，上下正中的徽章再往里伸约 1.5% 高。
    左上角护片上有原图的「AI生成」水印（约占左边 17% 宽、上面 5% 高），总评圈放在它下面，不盖住 */
 .fr-art { position: absolute; top:0;right:0;bottom:0;left:0; z-index: 1; pointer-events: none; background: center / 100% 100% no-repeat; }
 .fr-bronze .fr-art { background-image: url("img/frames/bronze.webp"); }
+.fr-blue .fr-art { background-image: url("img/frames/blue.webp"); }
 .fr-silver .fr-art { background-image: url("img/frames/silver.webp"); }
 .fr-gold .fr-art { background-image: url("img/frames/gold.webp"); }
 .fr-superstar .fr-art { background-image: url("img/frames/superstar.webp"); }
@@ -390,10 +391,12 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .fr-tag { display: block; margin-top: 1px; font: 800 9px/1.2 var(--num); letter-spacing: 0.12em; white-space: nowrap; color: #F2C94C; }
 .fr-silver .fr-tag { color: #C9D2E3; }
 .fr-bronze .fr-tag { color: #D08A4E; }
+.fr-blue .fr-tag { color: #8FC2FF; }
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
   .fr-tag { background-image: linear-gradient(180deg, #FFF6D0, #F2C94C 55%, #A8751E); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
   .fr-silver .fr-tag { background-image: linear-gradient(180deg, #FFFFFF, #C9D2E3 55%, #7D8899); }
   .fr-bronze .fr-tag { background-image: linear-gradient(180deg, #FFE2C4, #D08A4E 55%, #7A4420); }
+  .fr-blue .fr-tag { background-image: linear-gradient(180deg, #E8F3FF, #8FC2FF 55%, #3F78C0); }
 }
 .fr-tag b, .tc-name .fr-tag b { display: inline; font-size: inherit; font-weight: 800; } /* 别吃到 .tc-name b（名字大字）的样式 */
 .fr-tag b.own, .tc-name .fr-tag b.own { display: block; } /* 历史球员：SUPERSTAR 单独一行，下面写「'96 芝加哥」 */
@@ -455,6 +458,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @keyframes starIn { 0% { transform: scale(0.4) rotate(-10deg); opacity: 0; } 35% { transform: scale(1.12) rotate(2deg); opacity: 1; } 60% { transform: scale(1); } 100% { transform: scale(1.04); } }
 @keyframes whiteFlash { 0% { opacity: 0.95; } 30% { opacity: 0; } 70% { opacity: 0; } 85% { opacity: 0.5; } 100% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .star-flash .rays, .star-flash .star-card, .star-flash .white { animation: none; } }
+.r-blue { --rc: #4FA3FF; }
 .r-gold { --rc: #F2C14E; }
 .r-legend { --rc: #FFD36B; }
 @media (prefers-reduced-motion: reduce) {

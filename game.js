@@ -148,11 +148,12 @@ function ringSVG(ovr) {
 // 卡面水印印的是英文城市名（不印队名），长的城市名缩小字号，免得只露出半截
 const wordFit = (w) => (w.length >= 11 ? ' w3' : w.length >= 8 ? ' w2' : '');
 // 球员卡的卡框（2026-12-03 用户用 AI 生成的 4 张，img/frames/，scripts/card-frames.js 出图）：
-//   用户定的分档：70 以下铜、70–79 银、80–94 金、95+ superstar。先做了现役，同一天用户说历史球员「还是用这个逻辑重新做」→ 所有球员卡都加
+//   用户定的分档（12-03 第二版）：「69以下铜卡，70-79蓝卡，80-89银卡，90-94金卡，95+黑金卡」（第一版是 4 档：70 以下铜、70–79 银、80–94 金、95+ superstar）
+//   黑金卡的图是 superstar.webp，卡上照旧写 SUPERSTAR。先做了现役，同一天用户说历史球员「还是用这个逻辑重新做」→ 所有球员卡都加
 //   卡框原图中间有「26-27」字样，会挡脸 → 用户：「挡脸把数字调到下方」：卡框里的字清掉，名字下面用金属色小字写赛季：
 //   现役写 26-27；历史冠军队球员写夺冠那年和城市（'96 芝加哥，和以前抽卡卡面上那行一样）
 const isActive = (p) => !!p && (p.isMe || p.from === '现役' || p.season === '本季');
-const frameTier = (p) => (p.ovr >= 95 ? 'superstar' : p.ovr >= 80 ? 'gold' : p.ovr >= 70 ? 'silver' : 'bronze');
+const frameTier = (p) => (p.ovr >= 95 ? 'superstar' : p.ovr >= 90 ? 'gold' : p.ovr >= 80 ? 'silver' : p.ovr >= 70 ? 'blue' : 'bronze');
 const frameCls = (p) => ` fr fr-${frameTier(p)}`;
 const FRAME_ART = '<i class="fr-art" aria-hidden="true"></i>';
 const seasonOf = (p) => (isActive(p) ? '26-27' : esc(String(p.from || '').replace(/^\d{2}(\d{2}) (.+)$/, (m, y, t) => `'${y} ${E.nick(t)}`)));
@@ -373,11 +374,13 @@ const go = (fn, ...args) => {
 };
 
 /* ---------- 抽卡动画 ---------- */
-// 2026-12-03 用户定卡的档次：70 以下铜、70–79 银、80–94 金、95+ superstar（和现役卡框一致；以前 85–89 紫卡、80–84 蓝卡）
+// 2026-12-03 用户定卡的档次（和卡框一致）：69 以下铜、70–79 蓝、80–89 银、90–94 金、95+ 黑金
+//   （更早是 85–89 紫卡、80–84 蓝卡、70–79 银卡；12-03 第一版是 4 档）
 const RARITY = [
-  { min: 95, cls: 'r-legend', label: '传 奇', level: 4 },
-  { min: 80, cls: 'r-gold', label: '金 卡', level: 3 },
-  { min: 70, cls: 'r-silver', label: '银 卡', level: 0 },
+  { min: 95, cls: 'r-legend', label: '黑金卡', level: 4 },
+  { min: 90, cls: 'r-gold', label: '金 卡', level: 3 },
+  { min: 80, cls: 'r-silver', label: '银 卡', level: 2 },
+  { min: 70, cls: 'r-blue', label: '蓝 卡', level: 1 },
   { min: 0, cls: 'r-bronze', label: '铜 卡', level: 0 },
 ];
 const rarityOf = (p) => RARITY.find((r) => p.ovr >= r.min);
