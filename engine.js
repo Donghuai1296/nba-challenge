@@ -349,28 +349,31 @@
   //     稳如磐石、最后一投）去掉，skill 换成 Boss 自己那枚传奇勋章（key = counter），效果加在 Boss 本人身上，见 simulate
   const BOSS_SKILL_RATE = 0.3;
   const SKILL_ON = `每场 ${Math.round(BOSS_SKILL_RATE * 100)}% 发动：`; // 技能说明的开头（大厅横幅、Boss 登场特效都显示）
-  //   ② Boss 跟着你变强（BOSS_GAP）：Boss 实力至少是「你的实力 − gap」，魔 2、鲨 1、皇 0、佛 −1（比你强 1）、神 −2（比你强 2）
+  //   ② Boss 跟着你变强（BOSS_GAP）：Boss 实力至少是「你的实力 − gap」，11-30 魔 2、鲨 1、皇 0、佛 −1（比你强 1）、神 −2（比你强 2）；
+  //      12-03 放宽成 魔 4、鲨 3、皇 2、佛 1、神 0（和你一样强）
   //   ③ 本尊克制同名传奇勋章（counter）：Boss 在场，你那枚同名勋章这场不发动；邓肯 11-30 新加了自己的传奇勋章「大基本功」
-  //   ④ 打赢 Boss 回 1 条命（career-ui.js 的 showResult）
+  //   ④ 打赢 Boss 回 1 条命（career-ui.js 的 showResult）——12-03 开发者撤掉，改成命用完可以看广告复活 1 次（ranking.js）
   // intro：冠军介绍（11-30 用户「每个boss球队增加一个简单的冠军介绍」，大厅 Boss 横幅显示；对手也只写城市）
   const BOSSES = [
     { year: 1987, team: '洛杉矶', key: 'mo', intro: '常规赛 65 胜 17 负，「Showtime」快攻风靡联盟。魔术师包揽常规赛和总决赛 MVP，贾巴尔、沃西护驾，总决赛 4-2 击败波士顿。', glyph: '魔', nick: '魔术师', star: '魔术师约翰逊', counter: 'magic',
-      skill: { key: 'magic', name: '魔术时刻', desc: SKILL_ON + '魔术师这场助攻翻倍' },
+      skill: { key: 'magic', name: 'Showtime', desc: SKILL_ON + '魔术师约翰逊本场助攻数翻倍' },
       taunts: ['这就是 Showtime，回去多看看录像吧。', '孩子，球是用来传的，不是用来送的。', '你跑得过我的快攻吗？显然不能。'] },
     { year: 2001, team: '洛杉矶', key: 'sha', intro: '常规赛 56 胜，季后赛 15 胜 1 负横扫西部。奥尼尔连续两年总决赛 MVP，和科比的 OK 组合 4-1 击败费城，成功卫冕。', glyph: '鲨', nick: '大鲨鱼', star: '沙奎尔·奥尼尔', counter: 'diesel',
-      skill: { key: 'diesel', name: '鲨鱼来袭', desc: SKILL_ON + '奥尼尔这场篮板翻倍' },
+      skill: { key: 'diesel', name: '鲨鱼来袭', desc: SKILL_ON + '沙奎尔·奥尼尔本场篮板数翻倍' },
       taunts: ['篮下是我的地盘，回去多吃两碗饭再来。', '想挡我？先去健身房举两年铁。', '我罚球是不准，但打你够了。'] },
     { year: 2016, team: '克利夫兰', key: 'huang', intro: '总决赛 1 比 3 落后常规赛 73 胜的金州，连扳三场完成逆转。詹姆斯总决赛 MVP，欧文抢七关键三分，终结克利夫兰 52 年冠军荒。', glyph: '皇', nick: '小皇帝', star: '勒布朗·詹姆斯', counter: 'lebron',
-      skill: { key: 'lebron', name: '天选之子', desc: SKILL_ON + '詹姆斯这场得分、篮板、助攻、抢断、盖帽各 +3' },
+      skill: { key: 'lebron', name: '天选之子', desc: SKILL_ON + '勒布朗·詹姆斯本场得分、篮板、助攻、抢断、盖帽各 +3' },
       taunts: ['1 比 3 我都能翻，你这点分差算什么？', '这一场，是送给克利夫兰的。', '别急着庆祝，比赛有四节。'] },
     { year: 2003, team: '圣安东尼奥', key: 'fo', intro: '常规赛 60 胜，邓肯包揽常规赛和总决赛 MVP。总决赛 4-2 击败新泽西，第六场 21 分 20 板 10 助 8 帽，送大卫·罗宾逊光荣退役。', glyph: '佛', nick: '石佛', star: '蒂姆·邓肯', counter: 'duncan',
-      skill: { key: 'duncan', name: '大基本功', desc: SKILL_ON + '邓肯这场篮板 +9' },
+      skill: { key: 'duncan', name: '飞天魔鬼', desc: SKILL_ON + '蒂姆·邓肯本场篮板 +5、盖帽 +5' },
       taunts: ['未来是你的，但不是现在。', '基本功，才是篮球。', '打板进了，也算两分。'] },
     { year: 1996, team: '芝加哥', key: 'shen', intro: '常规赛 72 胜 10 负，创下当时的历史纪录。乔丹包揽常规赛、全明星和总决赛三个 MVP，皮蓬、罗德曼辅佐，总决赛 4-2 击败西雅图。', glyph: '神', nick: '篮球之神', star: '迈克尔·乔丹', counter: 'jordan',
-      skill: { key: 'jordan', name: '魔王降临', desc: SKILL_ON + '乔丹这场得分翻倍' },
+      skill: { key: 'jordan', name: '最后一投', desc: SKILL_ON + '终场芝加哥落后不超过 5 分时，迈克尔·乔丹命中绝杀，本场必胜' },
       taunts: ['72 胜都没人拦得住，你也一样。', '我记住你了。下次，还是我赢。', '最后一投，永远交给我。'] },
   ];
-  const BOSS_GAP = [2, 1, 0, -1, -2]; // 按 BOSSES 的顺序：魔 鲨 皇 佛 神
+  // 按 BOSSES 的顺序：魔 鲨 皇 佛 神。11-30 是 [2, 1, 0, -1, -2]；12-03 打赢 Boss 不再回命、勋章改版后通关率太低，
+  //   开发者在「调高通关率」四个方案里选了 3：放宽到 [4, 3, 2, 1, 0]，同时传奇勋章发动率 20% → 30%（PASSIVES 的 rate）
+  const BOSS_GAP = [4, 3, 2, 1, 0];
   const BOSS_SLOTS = [5, 11, 17, 23, 29]; // 第 6、12、18、24、30 关（按上面的顺序）
   const bossTeams = BOSSES.map((b) => CHAMPIONS.find((c) => c.year === b.year && c.team === b.team));
   // 第 1 关固定卫冕冠军；Boss 放在固定的关；其余按阵容实力从弱到强
@@ -512,13 +515,17 @@
     //   整局模拟（scratchpad 的 legend-run.js，真引擎 1500~2000 局）：全部 20% 时三分之一的比赛会触发，但全通率 2% → 13%，
     //   Boss 关的胜利有 22% 是乔丹 / 麦迪带走的。用户选了调整版：麦迪（必胜，不出数据）降到 10%，Boss 实力 +1.5（BOSS_EASE 2.5 → 1）
     //   → 28% 的比赛触发、每局约 2 场 50+ 分，全通率 6%、Boss 关胜率 71%，和改之前差不多难
-    jordan: { name: '魔王降临', star: '迈克尔·乔丹', rare: true, rate: 0.20, desc: '你这场得分翻倍' },
     //   11-30 用户：天选之子 +5 → 各 +3；新加邓肯「大基本功」单场篮板 +9（一共 6 枚传奇）
-    lebron: { name: '天选之子', star: '勒布朗·詹姆斯', rare: true, rate: 0.20, desc: '你这场得分、篮板、助攻、抢断、盖帽各 +3' },
-    tmac: { name: '麦迪奇迹', star: '特雷西·麦克格雷迪', rare: true, rate: 0.10, desc: '最后 35 秒逆天改命：连得 13 分，这场必胜' },
-    magic: { name: '魔术时刻', star: '魔术师约翰逊', rare: true, rate: 0.20, desc: '你这场助攻翻倍' },
-    diesel: { name: '鲨鱼来袭', star: '沙奎尔·奥尼尔', rare: true, rate: 0.20, desc: '你这场篮板翻倍' },
-    duncan: { name: '大基本功', star: '蒂姆·邓肯', rare: true, rate: 0.20, desc: '你这场篮板 +9' },
+    // 2026-12-03 开发者：「勋章修改下，五个BOSS佩戴，不要麦迪了，詹姆斯天选之子，所有数据+3，魔术师（showtime),助攻翻倍，
+    //   奥尼尔（鲨鱼来袭）：篮板翻倍，邓肯（飞天魔鬼）：篮板+5，盖帽+5 ，乔丹（最后一投），分差5分必赢。帮我写的官方一点。」
+    //   → 传奇勋章就是五大 Boss 各自那一枚（共 5 枚）；麦迪奇迹删掉（老存档里戴着的换成一枚还没有的传奇，game.js）；
+    //   魔术时刻改名 Showtime；邓肯 大基本功（篮板 +9）→ 飞天魔鬼（篮板 +5、盖帽 +5）；乔丹 魔王降临（得分翻倍）→ 最后一投（落后 5 分以内绝杀必胜）
+    //   发动概率 12-03 开发者选「调高通关率」方案 3：每场 20% → 30%；最后一投只在终场落后 1~5 分时才会发动（领先、落后更多都不算发动）
+    jordan: { name: '最后一投', star: '迈克尔·乔丹', rare: true, rate: 0.30, desc: '终场落后不超过 5 分时命中绝杀，本场必胜' },
+    lebron: { name: '天选之子', star: '勒布朗·詹姆斯', rare: true, rate: 0.30, desc: '本场得分、篮板、助攻、抢断、盖帽各 +3' },
+    magic: { name: 'Showtime', star: '魔术师约翰逊', rare: true, rate: 0.30, desc: '本场助攻数翻倍' },
+    diesel: { name: '鲨鱼来袭', star: '沙奎尔·奥尼尔', rare: true, rate: 0.30, desc: '本场篮板数翻倍' },
+    duncan: { name: '飞天魔鬼', star: '蒂姆·邓肯', rare: true, rate: 0.30, desc: '本场篮板 +5、盖帽 +5' },
     // 普通被动（2026-11-19 用户要求重做）：11 项能力各一枚，每枚对应这项能力史上最强的人，那一项 +2
     //   用户举的例子：奥尼尔「鲨鱼来袭」力量 +2。加点单项最高 100，勋章是唯一能超过 100 的办法（最高 102）
     //   用户 11-19 定的：3分 水花兄弟克莱、2分 曼巴精神科比、终结 妖刀出鞘吉诺比利、控球 费城答案艾弗森、传球 控卫之神保罗、
@@ -560,7 +567,6 @@
     // legendBoost：保底，前面连着几场没触发，每枚的概率都加上（career.js 的 LEGEND_PITY × 没触发的场数）
     const boost = opts.legendBoost || 0;
     const hit = new Set(me ? [...pas].filter((k) => k !== banned && PASSIVES[k] && PASSIVES[k].rare && rand() < PASSIVES[k].rate + boost) : []);
-    const triggers = [...hit];
     // 羁绊（opts.myBond + opts.bondWho）：只给羁绊里的那几个人加能力值
     const bond = opts.myBond || 0;
     const bondWho = new Set(opts.bondWho || []);
@@ -572,12 +578,12 @@
     // 五大 Boss 的技能（11-30 用户改）：不再放专属技能，每场按 BOSS_SKILL_RATE（30%）发动 Boss 自己那枚传奇勋章（skill.key），
     //   效果和你戴着时一样、加在 Boss 本人身上（boxScore 的 mods.star）：魔术师助攻翻倍、奥尼尔篮板翻倍、詹姆斯各项 +3（全队 +3 分）、
     //   邓肯篮板 +9、乔丹得分翻倍（多出来的分算进全队）。只有詹姆斯、乔丹会改比分，另外三个只改数据表
-    //   你的麦迪奇迹优先：这场麦迪奇迹发动了，Boss 就不放勋章（和以前乔丹「最后一投」让麦迪的规则一样）
+    //   12-03：麦迪奇迹删掉了，不再有「麦迪优先」；乔丹的「最后一投」只在终场芝加哥落后 1~5 分时才真的发动（下面 tail）
     //   opts.bossSkill = true / false 可以指定发不发动（测试用）
     const sk = L.boss ? L.boss.skill.key : null;
     const starIdx = sk ? L.roster.findIndex((x) => x.name === L.boss.star) : -1;
     const roll = sk ? rand() : 1;
-    const on = starIdx >= 0 && !hit.has('tmac') && (opts.bossSkill != null ? !!opts.bossSkill : roll < BOSS_SKILL_RATE);
+    const on = starIdx >= 0 && (opts.bossSkill != null ? !!opts.bossSkill : roll < BOSS_SKILL_RATE);
     // Boss 跟着你变强（bossPower）：实力至少是「你的实力 − gap」
     const bossBase = bossPower(level, myPower);
     const oppPower = bossBase;
@@ -595,56 +601,49 @@
     if (L.boss && bossBase > L.power + 0.05) notes.push({ side: 1, text: `【有备而来】${bossName(L.boss)}研究过你的比赛录像，这场专门针对你做了部署！`, bold: true, pre: true });
     if (banned) notes.push({ side: 1, text: `【本尊在此】${bossName(L.boss)}就在场上，你的「${PASSIVES[banned].name}」这场无法发动！`, bold: true, pre: true });
     // Boss 勋章发动：播报放在随机一节（和你的传奇勋章一样），bossSkill 让比赛页放技能特效
-    const BOSS_MEDAL_TEXT = { magic: '今晚助攻翻倍！', diesel: '今晚篮板翻倍！', lebron: '攻防两端全面爆发！', duncan: '卡位、抢板，一个接一个！', jordan: '今晚得分翻倍！' };
-    if (on) notes.push({ side: 1, text: `【${L.boss.skill.name}】${bossName(L.boss)}${BOSS_MEDAL_TEXT[sk] || ''}`, bold: true, skill: true, bossSkill: true });
+    //   最后一投不在这里播：要等终场比分出来，够条件才在最后几秒演出来（下面 tail）
+    const BOSS_MEDAL_TEXT = { magic: '本场助攻数翻倍！', diesel: '本场篮板数翻倍！', lebron: '本场得分、篮板、助攻、抢断、盖帽各 +3！', duncan: '本场篮板、盖帽各 +5！' };
+    //   魔术师用开发者给的说法：「背后钉板大帽，触发 Showtime，打出水银泻地般的进攻」
+    if (on && sk !== 'jordan') {
+      const line = sk === 'magic' ? `${bossName(L.boss)}背后钉板大帽，触发「Showtime」，打出水银泻地般的进攻！本场助攻数翻倍！` : `${bossName(L.boss)}发动「${L.boss.skill.name}」，${BOSS_MEDAL_TEXT[sk] || ''}`;
+      notes.push({ side: 1, text: `【${L.boss.skill.name}】${line}`, bold: true, skill: true, bossSkill: true });
+    }
     if (bond && bondWho.size) notes.push({ side: 0, text: `【羁绊】${opts.bondText || '首发同队'}，这 ${bondWho.size} 人能力 +${bond}！`, bold: true, skill: true, pre: true });
     if (L.bond) notes.push({ side: 1, text: `【羁绊】${nick(L.team)}首发 5 人同队，首发 5 人能力 +${L.bond}！`, bold: true, pre: true });
     const mods = { pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, ptsMul: 1 };
     const note = (k, text) => notes.push({ side: 0, text: `【${PASSIVES[k].name}】${text}`, bold: true, me: true, skill: true });
-    // 传奇勋章（11-28 重做）：翻倍的三个在 boxScore 里，按你这场本来的数据翻倍（替补上场时间短，翻倍后也少，不会出现 14 分钟 60 分）；
-    //   天选之子是各项固定 +3（11-30 从 +5 改成 +3，多出来的 3 分算进全队比分）；大基本功篮板固定 +9（不加分）
-    if (hit.has('lebron')) { for (const k of ['pts', 'reb', 'ast', 'stl', 'blk']) mods[k] += 3; final[0] += 3; note('lebron', `${me.name}天选之子，攻防两端全面爆发！`); }
-    if (hit.has('jordan')) { mods.ptsX2 = true; note('jordan', `${me.name}魔王降临，今晚得分翻倍！`); }
-    if (hit.has('magic')) { mods.astX2 = true; note('magic', `${me.name}魔术时刻，今晚助攻翻倍！`); }
-    if (hit.has('diesel')) { mods.rebX2 = true; note('diesel', `${me.name}鲨鱼来袭，今晚篮板翻倍！`); }
-    if (hit.has('duncan')) { mods.reb += 9; note('duncan', `${me.name}大基本功，卡位、抢板，一个接一个！`); }
-    // 你这队的数据表先算：乔丹得分翻倍时你多拿的分要算进全队比分，后面的麦迪奇迹、Boss 勋章都按这个真实比分来安排
+    // 传奇勋章（11-28 重做，12-03 改）：翻倍的两个（Showtime、鲨鱼来袭）在 boxScore 里，按你这场本来的数据翻倍（替补上场时间短，翻倍后也少）；
+    //   天选之子是各项固定 +3（多出来的 3 分算进全队比分）；飞天魔鬼篮板、盖帽各固定 +5（不加分）；最后一投见下面 tail
+    if (hit.has('lebron')) { for (const k of ['pts', 'reb', 'ast', 'stl', 'blk']) mods[k] += 3; final[0] += 3; note('lebron', `${me.name}发动「天选之子」，本场得分、篮板、助攻、抢断、盖帽各 +3！`); }
+    if (hit.has('magic')) { mods.astX2 = true; note('magic', `${me.name}发动「Showtime」，本场助攻数翻倍！`); }
+    if (hit.has('diesel')) { mods.rebX2 = true; note('diesel', `${me.name}发动「鲨鱼来袭」，本场篮板数翻倍！`); }
+    if (hit.has('duncan')) { mods.reb += 5; mods.blk += 5; note('duncan', `${me.name}发动「飞天魔鬼」，本场篮板、盖帽各 +5！`); }
+    // 你这队的数据表先算，后面的 Boss 勋章、最后一投都按这个真实比分来安排
     const box0 = boxScore(team, final[0], rand, mods);
     final[0] = box0.reduce((s, x) => s + x.pts, 0);
-    if (final[0] === final[1]) final[1] += rand() < 0.5 ? 1 : -1; // 翻倍后正好打平：差一分分出胜负（没有加时）
-    // 麦迪奇迹：最后 35 秒前落后 3~12 分，然后连得 13 分反超
-    let tail = null;
-    if (hit.has('tmac')) {
-      final[1] = final[0] + 3 + Math.floor(rand() * 10);
-      const n = me.name;
-      tail = { reserve: 36, evs: [
-        { clock: '0:35', side: 0, text: `${n}三分命中【麦迪奇迹】`, pts: 3, bold: true, me: true, skill: true },
-        { clock: '0:31', side: 1, text: '对手发球，快速推进' },
-        { clock: '0:24', side: 0, text: `${n}三分命中，同时造成犯规！`, pts: 3, bold: true, me: true, skill: true },
-        { clock: '0:24', side: 0, text: `${n}加罚命中，四分打！`, pts: 1, bold: true, me: true, skill: true },
-        { clock: '0:16', side: 1, text: `对手传球失误，${n}抢断`, me: true },
-        { clock: '0:11', side: 0, text: `${n}抢断后三分命中！`, pts: 3, bold: true, me: true, skill: true },
-        { clock: '0:05', side: 1, text: '对手跳投不中' },
-        { clock: '0:01', side: 0, text: `${n}压哨三分命中！35 秒 13 分，逆天改命！`, pts: 3, bold: true, me: true, skill: true },
-      ] };
-    }
+    if (final[0] === final[1]) final[1] += rand() < 0.5 ? 1 : -1; // 正好打平：差一分分出胜负（没有加时）
     // Boss 本人的勋章效果（和你戴着时同一套算法：boxScore 的 mods.star = Boss 在名单里的位置）
     const bossMods = on ? { star: starIdx, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0 } : {};
     if (on && sk === 'lebron') { for (const k of ['pts', 'reb', 'ast', 'stl', 'blk']) bossMods[k] += 3; final[1] += 3; if (final[0] === final[1]) final[1] += 1; }
-    if (on && sk === 'jordan') bossMods.ptsX2 = true;
     if (on && sk === 'magic') bossMods.astX2 = true;
     if (on && sk === 'diesel') bossMods.rebX2 = true;
-    if (on && sk === 'duncan') bossMods.reb += 9;
+    if (on && sk === 'duncan') { bossMods.reb += 5; bossMods.blk += 5; }
     const box = [box0, boxScore(L.roster, final[1], rand, bossMods)];
-    if (on && sk === 'jordan') {
-      // 得分翻倍：乔丹多拿的分算进芝加哥的总分；正好打平就让乔丹多罚进一个（重新排他的投篮，直播对得上）
-      final[1] = box[1].reduce((s, x) => s + x.pts, 0);
-      if (final[0] === final[1]) {
-        const row = box[1][starIdx];
-        Object.assign(row, shootLine(L.roster[starIdx], row.pts + 1, row.min, rand, null), { pts: row.pts + 1 });
-        final[1] += 1;
-      }
+    // 最后一投（12-03）：终场落后 1~5 分时，最后 30 秒连得几分反超 1 分（必胜）。你和 Boss 乔丹各按自己的发动判定；
+    //   条件不满足（领先、或者落后 6 分以上）就算没发动：你的不计入触发（不播、不算保底），Boss 的不放技能特效
+    let tail = null;
+    let bossOn = on;
+    if (hit.has('jordan')) {
+      const gap = final[1] - final[0];
+      if (gap >= 1 && gap <= 5) tail = lastShot(0, me.name, gap, { me: true, skill: true });
+      else hit.delete('jordan');
     }
+    if (on && sk === 'jordan') {
+      const gap = final[0] - final[1];
+      if (!tail && gap >= 1 && gap <= 5) tail = { ...lastShot(1, bossName(L.boss), gap, { skill: true }), who: L.boss.star };
+      else bossOn = false;
+    }
+    const triggers = [...hit];
     const labels = [opts.myLabel || '我队', nick(L.team)];
     const { events, quarters } = playByPlay(box, labels, rand, { notes, tail });
     // 最后几十秒的固定事件（麦迪奇迹 / 乔丹最后一投）：得分加到比分和那个人的数据上（三分、两分、罚球都记上）
@@ -658,7 +657,26 @@
         if (e.pts === 3) { row.fg3m++; row.fg3a++; } else if (e.pts === 2) { row.fg2m++; row.fg2a++; } else { row.ftm++; row.fta++; }
       }
     }
-    return { final, quarters, box, events, labels, myPower, oppPower, bossBase, banned, win: final[0] > final[1], triggers, bossSkill: sk ? { ...L.boss.skill, on, hit: on } : null };
+    return { final, quarters, box, events, labels, myPower, oppPower, bossBase, banned, win: final[0] > final[1], triggers, bossSkill: sk ? { ...L.boss.skill, on: bossOn, hit: bossOn } : null };
+  }
+  // 「最后一投」的最后 30 秒：落后 gap（1~5）分的一方叫暂停后连得 gap+1 分，反超 1 分。
+  //   gap 1 / 2：一投绝杀（两分 / 三分）；3~5：先进一球、防住一次，再投进绝杀。flag：你（me）或 Boss（最后一球放 Boss 技能特效）
+  function lastShot(side, n, gap, flag) {
+    const hot = { bold: true, ...flag };
+    const win = side === 0 ? { ...hot } : { ...hot, bossSkill: true };
+    const other = 1 - side;
+    const evs = gap <= 2
+      ? [
+        { clock: '0:22', side, text: `${n}持球，全场起立` },
+        { clock: '0:03', side, text: `【最后一投】「The Shot」！${n}一个变向晃倒了防守者，${gap === 1 ? '中投' : '三分'}命中，杀死比赛！`, pts: gap + 1, ...win },
+      ]
+      : [
+        { clock: '0:26', side, text: `${n}${gap === 3 ? '突破上篮命中' : '三分命中'}，只差 ${gap === 3 ? 1 : gap - 3} 分`, pts: gap === 3 ? 2 : 3, ...hot },
+        { clock: '0:17', side: other, text: '对手出手不中' },
+        { clock: '0:15', side, text: `${n}抢到篮板，最后一攻` },
+        { clock: '0:02', side, text: `【最后一投】「The Shot」！${n}一个变向晃倒了防守者，${gap === 5 ? '三分' : '中投'}命中，杀死比赛！`, pts: gap === 5 ? 3 : 2, ...win },
+      ];
+    return { side, reserve: 30, evs };
   }
 
   function splitQuarters(final, rand) {
@@ -879,6 +897,20 @@
   const ALLEY = ['空中接力扣篮命中', '空中接力暴扣命中'];
   const MISS3 = ['三分不中', '三分跳投不中', '底角三分偏出'];
   const MISS2 = ['跳投不中', '上篮不中', '突破抛投不中', '后仰跳投不中', '中投偏出', '勾手不中'];
+  // 球星专属话术（2026-12-03 开发者给的：「这些话术可以加进文字直播去，詹姆斯双手一摊，没有要到犯规，詹姆斯从后场启动霸王步，快攻拿下两分。
+  //   魔术师背后钉板大帽，触发showtime,打出水银泻地般地进攻，斯台普斯简直是他的舞台，不看人传球连续助攻。邓肯：篮下原地大风车，45度打板命中，
+  //   邓肯摸了摸队友的头发。乔丹：'the shot"一个变相晃倒了防守者，中投命中，杀死比赛。罚球线起跳扣篮得手。吐了吐舌头再拿两分。
+  //   奥尼尔：罚球投了三不沾，暴扣把篮筐扣碎了，撞飞了中锋。」）
+  //   这五位在场上（Boss 关、冠军队、你签下的冠军卡、现役詹姆斯）：第一次一定用，之后约四分之一换成招牌说法
+  //   made2 两分进球 / miss2 两分不中 / ftMiss 罚球不中 / blk 盖帽 / ast 助攻 / show 每场一条花絮（showAst：助攻够 N 次才播）
+  //   魔术师「触发 Showtime」写在 Boss 勋章播报里，乔丹「The Shot」写在最后一投里（simulate、lastShot）
+  const STAR_LINES = {
+    '勒布朗·詹姆斯': { made2: ['从后场启动霸王步，快攻拿下两分'], miss2: ['突破上篮不中，双手一摊，没有要到犯规'] },
+    '魔术师约翰逊': { blk: ['背后钉板大帽'], ast: ['不看人传球'], show: '不看人传球连续助攻，斯台普斯简直是他的舞台', showAst: 4 },
+    '蒂姆·邓肯': { made2: ['篮下原地大风车得手', '45 度打板命中'], show: '摸了摸队友的头发' },
+    '迈克尔·乔丹': { made2: ['罚球线起跳扣篮得手', '吐了吐舌头，再拿两分'] },
+    '沙奎尔·奥尼尔': { made2: ['暴扣得手，篮筐都要被扣碎了', '强打内线，撞飞了对方中锋，两分入账'], ftMiss: '三不沾' },
+  };
   const FOULS = ['投篮犯规', '个人犯规', '打手犯规'];
   const TO = ['传球失误', '失误（丢球）', '传球失误', '失误（糟糕传球）'];
   const TECH = ['技术犯规（抱怨判罚）', '技术犯规（假摔）', '技术犯规（拖延比赛）'];
@@ -920,7 +952,18 @@
       if (three) s.fg3a++; else s.fg2a++;
       return { s, three };
     };
-    const missText = (s, three) => `${s.name}${pickFrom(three ? MISS3 : MISS2, rand)}`;
+    // 球星专属话术：第一次一定用，之后约四分之一（STAR_LINES；一半会刷屏：奥尼尔一场十几个两分、魔术师十几次助攻）
+    const lineUsed = new Set();
+    const starLine = (r, kind, p = 0.25) => {
+      const sl = STAR_LINES[r.name];
+      const v = sl && sl[kind];
+      if (!v) return null;
+      const k = `${r.name}|${kind}`;
+      if (lineUsed.has(k) && rand() >= p) return null;
+      lineUsed.add(k);
+      return Array.isArray(v) ? pickFrom(v, rand) : v;
+    };
+    const missText = (s, three) => `${s.name}${(!three && starLine(s, 'miss2')) || pickFrom(three ? MISS3 : MISS2, rand)}`;
     for (let t = 0; t < 2; t++) {
       const o = 1 - t;
       const units = on[t].flatMap((r) => r.units.map((u) => ({ r, u })));
@@ -953,7 +996,7 @@
           const f = pickBy(o, 'reb');
           const foul = { side: o, text: `${f.name}${pickFrom(FOULS, rand)}（${r.name}造犯规）`, me: !!f.me };
           const made = u.ft.reduce((s, x) => s + x, 0);
-          put([foul, ...u.ft.map((x, i) => ev(`${r.name}罚球第${i + 1}罚${x ? '命中' : '不中'}${i === u.ft.length - 1 ? `（${u.ft.length}罚${made}中）` : ''}`, x, !!x))]);
+          put([foul, ...u.ft.map((x, i) => ev(`${r.name}罚球第${i + 1}罚${x ? '命中' : starLine(r, 'ftMiss') || '不中'}${i === u.ft.length - 1 ? `（${u.ft.length}罚${made}中）` : ''}`, x, !!x))]);
           continue;
         }
         const u3 = u.k;
@@ -963,10 +1006,12 @@
         // 每个隐藏能力第一次一定触发，之后一半多的概率
         const helperSkill = helper && helper.skill && helper.skill.kind === 'ast' && (!skillUsed.has(helper) || rand() < 0.6);
         if (helperSkill) skillUsed.add(helper);
-        const tail = !helper ? '' : helperSkill ? helper.skill.text.replace('{n}', helper.name) : rand() < 0.75 ? `（${helper.name}助攻）` : ` (${helper.name}助攻)`;
+        const astLine = helper && !helperSkill ? starLine(helper, 'ast', 0.1) : null; // 魔术师一场十几到四十次助攻，一成就够
+        const tail = !helper ? '' : helperSkill ? helper.skill.text.replace('{n}', helper.name) : astLine ? `（${helper.name}${astLine}助攻）` : rand() < 0.75 ? `（${helper.name}助攻）` : ` (${helper.name}助攻)`;
         const mySkill = r.skill && r.skill.kind === u3 && (!skillUsed.has(r) || rand() < 0.55);
         if (mySkill) skillUsed.add(r);
-        const text = mySkill ? r.skill.text.replace('{n}', r.name) + tail : `${r.name}${desc}${tail}`;
+        const made2 = !mySkill && u3 === 2 ? starLine(r, 'made2') : null;
+        const text = mySkill ? r.skill.text.replace('{n}', r.name) + tail : `${r.name}${made2 || desc}${tail}`;
         const shot = { ...ev(text, u3, true), me: !!(r.me || (helper && helper.me)), skill: mySkill || helperSkill };
         // 2+1 / 3+1：进球同时造犯规，加罚命中
         if (u.and1) {
@@ -982,9 +1027,13 @@
           const b3 = !(v.m2 > 0) && v.m3 > 0;
           if (b3) v.m3--; else if (v.m2 > 0) v.m2--; else v.fg2a++;
           const sk = r.skill && r.skill.kind === 'blk' && (k === 0 || rand() < 0.6);
-          const text = sk ? r.skill.text.replace('{v}', v.name).replace('{n}', r.name) : `${v.name}${b3 ? '三分出手' : pickFrom(['突破上篮', '篮下勾手', '跳投', '扣篮'], rand)}被${r.name}盖帽`;
+          const bl = !sk ? starLine(r, 'blk') : null;
+          const text = sk ? r.skill.text.replace('{v}', v.name).replace('{n}', r.name) : `${v.name}${b3 ? '三分出手' : pickFrom(['突破上篮', '篮下勾手', '跳投', '扣篮'], rand)}被${r.name}${bl || '盖帽'}`;
           put([{ side: o, text, me: !!(r.me || v.me), skill: sk }]);
         }
+        // 球星花絮（每场一条）：邓肯摸了摸队友的头发；魔术师助攻够多才播「斯台普斯简直是他的舞台」
+        const sl = STAR_LINES[r.name];
+        if (sl && sl.show && (!sl.showAst || r.ast >= sl.showAst)) put([{ side: t, text: `${r.name}${sl.show}`, me: !!r.me }]);
       }
       for (let k = 0; k < 1 + Math.floor(rand() * 2); k++) put([{ side: t, text: pickFrom(['停摆（出界）', `${pickBy(t, 'min').name}走步违例`, `${pickBy(t, 'min').name}出界踏线`, `${pickBy(t, 'min').name}进攻犯规`], rand) }]);
     }

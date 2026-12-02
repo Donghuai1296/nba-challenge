@@ -769,12 +769,8 @@ showResult = function (r) {
     banner.insertAdjacentHTML('beforeend', `<p class="boss-beat">👑 你击败了五大 Boss 之「${L.boss.glyph}」${esc(E.bossName(L.boss))}！</p>`);
     if (lvIdx < TOTAL - 1) {
       const lk = luckText(addLuck(BOSS_LUCK));
-      // 11-30：打赢 Boss 回 1 条命（最多 LIVES 条）——Boss 变难了（跟着你变强、技能、克制勋章），打过去就回血
-      const heal = run.lives < LIVES;
-      if (heal) run.lives++;
-      banner.insertAdjacentHTML('beforeend', `<p class="small boss-luck">Boss 战奖励：${lk || `幸运值 +${BOSS_LUCK}`}</p><p class="small boss-luck">${heal ? `❤️ 恢复 1 条命（现在 ${run.lives} 条）` : `❤️ 命是满的（${run.lives} 条）`}</p>`);
-      const hs = document.querySelector('.status .hearts'); // 比赛页顶上的红心跟着加一颗
-      if (heal && hs) hs.outerHTML = hearts();
+      // 11-30 加过「打赢 Boss 回 1 条命」；12-03 开发者：「打赢boss不再回生命值」——撤掉（命用完改成可以看广告复活 1 次）
+      banner.insertAdjacentHTML('beforeend', `<p class="small boss-luck">Boss 战奖励：${lk || `幸运值 +${BOSS_LUCK}`}</p>`);
     }
     save();
   }
@@ -1049,7 +1045,7 @@ function chestOpen(stage, sel = null) {
 }
 // ---------- 被动技能勋章：单独一页，3 枚勋章一键解锁，三选一（每枚普通 75%、传奇 25%（11-30 起），见 career.js 的 LEGEND_PASSIVE_RATE） ----------
 const PASSIVE_ICON = {
-  tmac: '⏱️', jordan: '😈', lebron: '👑', magic: '🎩', diesel: '🦈', duncan: '🗿',
+  jordan: '⏱️', lebron: '👑', magic: '🎩', diesel: '🦈', duncan: '😈', // 12-03：麦迪删掉；乔丹「最后一投」用秒表，邓肯「飞天魔鬼」用小恶魔
   klay: '💦', kobe: '🐍', manu: '🗡️', ai: '🔀', cp3: '🧠', pippen: '🛡️', mutombo: '⛰️', rodman: '🦖', shaq: '📮', rose: '🌹', carter: '🚀',
 };
 // 未解锁 = 暗色金属 + 问号；普通 = 银色齿边勋章 + 橙蓝绶带；传奇 = 金色星芒勋章 + 红金绶带
@@ -1506,8 +1502,7 @@ function bossBanner(L, pas = []) {
       ${b.intro ? `<span class="bb-intro">🏆 ${L.year} 冠军：${esc(b.intro)}</span>` : ''}
       <span class="bb-skill">⚡ 技能【${esc(b.skill.name)}】${esc(b.skill.desc)}</span>
       <span class="bb-skill">📼 有备而来：研究过你的录像，实力${bossGapText(E.bossGapOf(L.index))}</span>
-      ${ban ? `<span class="bb-skill">🚫 本尊在此：你的传奇勋章「${esc(ban.name)}」这场不会发动${pas.includes(b.counter) ? '' : '（你还没有这枚）'}</span>` : ''}
-      <span class="bb-skill">❤️ 打赢恢复 1 条命</span></div></div>`;
+      ${ban ? `<span class="bb-skill">🚫 本尊在此：你的传奇勋章「${esc(ban.name)}」这场不会发动${pas.includes(b.counter) ? '' : '（你还没有这枚）'}</span>` : ''}</div></div>`;
 }
 const buzz = (pattern) => { try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) { /* 有的浏览器不让震 */ } };
 // Boss 登场特效：全屏压暗，巨大的「魔 / 鲨 / 皇 / 佛 / 神」砸下来，球星头像、名字、技能依次亮出；3 秒后或点屏幕开始比赛

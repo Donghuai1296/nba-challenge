@@ -13,6 +13,15 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
   del(k) { try { localStorage.removeItem(k); } catch {} },
 };
+// 2026-12-03 开发者：「可以把之前的玩家数据清除吗」——这一版（排行榜、卡册、新勋章、打赢 Boss 不回命）第一次打开时，
+//   把这台设备上旧版本的游戏数据清掉一次：进行中的挑战、你的纪录、起的名字、签到记录（以 nba- 开头的都清），然后记下 nba-reset，以后不再清
+const DATA_RESET = '2026-12-03';
+try {
+  if (localStorage.getItem('nba-reset') !== JSON.stringify(DATA_RESET)) {
+    for (const k of Object.keys(localStorage)) if (k.startsWith('nba-')) localStorage.removeItem(k);
+    localStorage.setItem('nba-reset', JSON.stringify(DATA_RESET));
+  }
+} catch (e) { /* 读不了本地存储（隐私模式等）就不清 */ }
 let run = store.get('nba-run', null);
 if (run && run.v !== SAVE_VERSION) {
   // 旧版本存档规则不同，直接丢弃
@@ -82,6 +91,13 @@ if (run) {
   // 造型（11-19 加的）：老存档里的你还没有造型，随机给一个
   const meOld = run.career && run.team && run.team.find((p) => p.isMe);
   if (meOld && meOld.look == null && window.Faces) { meOld.look = Math.floor(Math.random() * Faces.count); store.set('nba-run', run); }
+  // 12-03 开发者：「不要麦迪了」——麦迪奇迹删掉。戴着它的老存档换成一枚还没有的传奇勋章（五枚都有了就只删掉）；待选三枚里的下面会补抽
+  if (run.passives && run.passives.includes('tmac')) {
+    const has = new Set(run.passives);
+    const to = ['jordan', 'lebron', 'magic', 'diesel', 'duncan'].find((k) => !has.has(k));
+    run.passives = run.passives.map((k) => (k === 'tmac' ? to : k)).filter(Boolean);
+    store.set('nba-run', run);
+  }
   // 11-19 当天改名的普通勋章（雷·阿伦→克莱、欧文 / 韦德→吉诺比利、佩顿→皮蓬）：同一项能力 +2，只换名字
   // 11-28 传奇勋章：库里→魔术师、杜兰特→奥尼尔（都是传奇，没有能力加成，直接换）
   const ren = (k) => E.RENAMED[k] || k;
@@ -997,6 +1013,8 @@ function showResult(r) {
   const L = E.LEVELS[run.level];
   const after = document.getElementById('after');
   let actions = '';
+  // 12-03 排行榜：全程总净胜分（通关榜同样复活次数时比这个）；复活次数 = 场次 − 胜场（每输一场扣一条命再战）
+  run.net = (run.net || 0) + (r.final[0] - r.final[1]);
   if (r.win) {
     run.wins++;
     run.level++;
@@ -1010,9 +1028,10 @@ function showResult(r) {
   } else {
     run.lives--;
     save();
+    // 12-03 开发者：「3条命结束可以看广告复活」——命用完时多一个「看广告复活」（每局 1 次，只在虎扑 App 里，ranking.js 的 Revive）
     actions = run.lives > 0
       ? `<button class="btn btn-primary" id="retry">再战一次（剩 ${run.lives} 条命）</button><button class="btn btn-ghost" id="hub">回到关卡</button>`
-      : `<button class="btn btn-primary" id="over">查看战绩</button>`;
+      : `${window.Revive && Revive.can() ? `<button class="btn btn-gold" id="revive">${Revive.LABEL}</button>` : ''}<button class="btn btn-primary" id="over">查看战绩</button>`;
   }
   after.innerHTML = `
     <section class="result-banner ${r.win ? 'win' : 'lose'} pop">
@@ -1035,6 +1054,8 @@ function showResult(r) {
   on('hub', () => go(hub));
   on('retry', () => go(match));
   on('over', () => go(gameOver));
+  on('revive', (e) => Revive.start(e.currentTarget));
+  if (window.Revive && document.getElementById('revive')) Revive.check(document.getElementById('revive')); // 平台这个周期还能不能看广告
   on('champ', () => go(champion));
   after.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
