@@ -348,6 +348,10 @@
   //     同一天用户又说「不要发动技能，改成发动勋章的技能，比如魔术师就是助攻翻倍，乔丹就是得分翻倍」→ 专属技能（Showtime、篮下统治、1 比 3 逆转、
   //     稳如磐石、最后一投）去掉，skill 换成 Boss 自己那枚传奇勋章（key = counter），效果加在 Boss 本人身上，见 simulate
   const BOSS_SKILL_RATE = 0.3;
+  // 2026-12-03 开发者：「比如开局玩家综合评分92，但是模拟常规赛和季后赛，数据也不要太华丽，BOSS挑战时候数据可以好看点。」
+  //   → 五大 Boss 关你的得分、篮板、助攻、抢断、盖帽 ×1.2（总评 92：普通关约 25 分，Boss 关约 30 分）
+  //   只是你和队友之间分数据，全队比分不变，所以胜率不受影响；数据榜（30 关场均）整体约 +3%，所有人一样
+  const BOSS_STAGE_BOOST = 1.2;
   // 技能说明的开头（大厅横幅、Boss 登场特效都显示）。12-03 开发者：传奇勋章说明「不要说触发概率30%，写个比较模糊的，意思有几率触发」
   //   Boss 技能就是 Boss 戴的那枚传奇勋章，一起改；实际概率仍是 BOSS_SKILL_RATE
   const SKILL_ON = '比赛中有一定几率发动：';
@@ -612,7 +616,8 @@
     }
     if (bond && bondWho.size) notes.push({ side: 0, text: `【羁绊】${opts.bondText || '首发同队'}，这 ${bondWho.size} 人能力 +${bond}！`, bold: true, skill: true, pre: true });
     if (L.bond) notes.push({ side: 1, text: `【羁绊】${nick(L.team)}首发 5 人同队，首发 5 人能力 +${L.bond}！`, bold: true, pre: true });
-    const mods = { pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, ptsMul: 1 };
+    // stage：Boss 关你的数据加成（BOSS_STAGE_BOOST）；全队比分不变，多出来的从队友那份里挤，不改变难度
+    const mods = { pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, ptsMul: 1, stage: L.boss ? BOSS_STAGE_BOOST : 1 };
     const note = (k, text) => notes.push({ side: 0, text: `【${PASSIVES[k].name}】${text}`, bold: true, me: true, skill: true });
     // 传奇勋章（11-28 重做，12-03 改）：翻倍的两个（Showtime、鲨鱼来袭）在 boxScore 里，按你这场本来的数据翻倍（替补上场时间短，翻倍后也少）；
     //   天选之子是各项固定 +3（多出来的 3 分算进全队比分）；飞天魔鬼篮板、盖帽各固定 +5（不加分）；最后一投见下面 tail
@@ -844,7 +849,8 @@
       const v = (x, k, sd) => Math.max(0, Math.round((x || 0) * f * k * (1 + gauss(rand) * sd)));
       // 每分钟最多 1.7 分（14 分钟最多 24 分，36 分钟最多 61 分）；勋章固定加的分（天选之子 +3）不受这个限制
       const capByMin = Math.round(M[mi] * 1.7) + (mods.pts || 0);
-      mine = { pts: Math.min(v(p.pts, use, 0.22) * (mods.ptsMul || 1) + (mods.pts || 0), Math.round(pts * (mods.ptsMul > 1 ? 0.75 : 0.6)) + (mods.pts || 0), capByMin), reb: Math.round(v(p.reb, useReb, 0.3) * (mods.rebMul || 1)) + (mods.reb || 0), ast: v(p.ast, use, 0.3) + (mods.ast || 0), stl: v(p.stl, 1, 0.5) + (mods.stl || 0), blk: v(p.blk, 1, 0.5) + (mods.blk || 0), tov: v(p.tov || 1.5, use, 0.45) };
+      const g = mods.stage || 1; // Boss 关加成（BOSS_STAGE_BOOST），失误不加
+      mine = { pts: Math.min(v(p.pts, use * g, 0.22) * (mods.ptsMul || 1) + (mods.pts || 0), Math.round(pts * (mods.ptsMul > 1 ? 0.75 : 0.6)) + (mods.pts || 0), capByMin), reb: Math.round(v(p.reb, useReb * g, 0.3) * (mods.rebMul || 1)) + (mods.reb || 0), ast: v(p.ast, use * g, 0.3) + (mods.ast || 0), stl: v(p.stl, g, 0.5) + (mods.stl || 0), blk: v(p.blk, g, 0.5) + (mods.blk || 0), tov: v(p.tov || 1.5, use, 0.45) };
       // 传奇勋章翻倍（11-28）：在你这场本来的数据（上面各种上限之后）上翻倍。
       //   得分：多出来的分算进全队总分，队友的分不受影响；篮板、助攻：全队总数不变，从队友那份里挤（直播里每个助攻、篮板都要对得上进球和投丢）
       if (mods.ptsX2) { ptsExtra = mine.pts; mine.pts *= 2; }
@@ -1152,7 +1158,7 @@
   }
 
   const api = {
-    MIN_PER_POS, rosterOk, canReplace, replaceTarget, signTarget, sameOnTeam, samePlayer, champOvr, LEGACY, PASSIVES, STARS, POOL_90, POOL_85, POOL_80, BENCH_POOL, LEVELS, GACHA_RATES, GACHA_POOL, CHEM_PER_WIN, CHEM_MAX, STARTER_W, BOSS_GAP, BOSS_SKILL_RATE, bossPower, bossGapOf,
+    MIN_PER_POS, rosterOk, canReplace, replaceTarget, signTarget, sameOnTeam, samePlayer, champOvr, LEGACY, PASSIVES, STARS, POOL_90, POOL_85, POOL_80, BENCH_POOL, LEVELS, GACHA_RATES, GACHA_POOL, CHEM_PER_WIN, CHEM_MAX, STARTER_W, BOSS_GAP, BOSS_SKILL_RATE, BOSS_STAGE_BOOST, bossPower, bossGapOf,
     POS, POS_LABEL, CHAMP_BOOST, MISSING_POS_PENALTY, BOND, bondBonus, bondPower, isBoss, bossOf, bossName, BOSSES, BOSS_SLOTS, OLD_NORMAL, RENAMED,
     chemistry, statSum, seasonOvr, avgOvr, teamPower, missingPositions, arrange, autoReplace, randomSupport, gacha, limitGachaPool, simulate, shuffle, short, rng, nick, playByPlay, shotProfile,
   };

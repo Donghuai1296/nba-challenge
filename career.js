@@ -174,12 +174,15 @@
     return 0;
   }
   const ROOKIE = 0; // 能力值不打折（新秀赛季改成数据打九折，见 simulateSeason）
-  const ROOKIE_SEASON = 0.9; // 新秀赛季（文字模拟）常规赛数据打九折
-  const ROOKIE_PLAYOFF = 0.75; // 季后赛再少一些：七五折（季后赛明星接管，FMVP 也是他的）
+  // 2026-12-03 开发者：「比如开局玩家综合评分92，但是模拟常规赛和季后赛，数据也不要太华丽，BOSS挑战时候数据可以好看点。」
+  //   → 新秀赛季再收：篮板助攻等 九折 → 八折、季后赛 七五折 → 六五折；得分 七折 → 五折、季后赛 六折 → 四五折
+  //   总评 92 控卫：常规赛约 12 分 4 板 6 助、季后赛约 11 分（以前 17 / 14）；Boss 关另有加成（engine.js 的 BOSS_STAGE_BOOST）
+  const ROOKIE_SEASON = 0.8; // 新秀赛季（文字模拟）常规赛数据打八折
+  const ROOKIE_PLAYOFF = 0.65; // 季后赛再少一些：六五折（季后赛明星接管，FMVP 也是他的）
   // 2026-11-30 用户：「能力值92，场均20多分，作为新秀球员稍微夸张了点，可以把常规赛和季后赛得分都调低点」
-  //   → 得分单独再折：常规赛七折、季后赛六折（篮板、助攻等还是九折 / 七五折）。总评 92 左右：常规赛约 17 分、季后赛约 14 分（以前 22 / 18）
-  const ROOKIE_PTS = 0.7;
-  const ROOKIE_PLAYOFF_PTS = 0.6;
+  //   → 得分单独再折（12-03 起常规赛五折、季后赛四五折）
+  const ROOKIE_PTS = 0.5;
+  const ROOKIE_PLAYOFF_PTS = 0.45;
   // 你捏的新秀：每项 = 借来的能力 - 跨位置衰减，再和「位置保底」取高的
   // 保底按这项能力对你位置的重要程度：核心能力最低 68（C+），不是本位置的活最低 55（C-），所以新秀不会出现 D
   function rookieFloor(pos, k) {
@@ -392,7 +395,7 @@
     const used = new Set();
     const opps = conf;
     const pickOpp = (list) => { const l = list.filter((x) => !used.has(x)); const o = pick(l.length ? l : list, rand); used.add(o); return o; };
-    // 新秀赛季：能力不打折，但常规赛、季后赛数据打九折（命中率不变）
+    // 新秀赛季：能力不打折，但常规赛、季后赛数据打折（ROOKIE_*，命中率不变）
     const full = projectLine(me);
     const cut = (v) => Math.round(v * ROOKIE_SEASON * 10) / 10;
     const line = { ...full, pts: Math.round(full.pts * ROOKIE_PTS * 10) / 10, reb: cut(full.reb), ast: cut(full.ast), stl: cut(full.stl), blk: cut(full.blk), tov: cut(full.tov) };
@@ -400,7 +403,7 @@
     const seed = wins >= 62 ? 1 : wins >= 58 ? 2 : 3;
     const starLine = star.cur || star;
     const vary = (x, sd) => Math.max(0, Math.round((x + (rand() - 0.5) * 2 * sd) * 10) / 10);
-    // 季后赛：按完整数据的七五折（比常规赛的九折更少），在这个基础上小幅起伏
+    // 季后赛：按完整数据的 ROOKIE_PLAYOFF（比常规赛更少），在这个基础上小幅起伏
     const po = (k, sd) => vary(full[k] * ROOKIE_PLAYOFF, sd);
     const playoffLine = { pts: vary(full.pts * ROOKIE_PLAYOFF_PTS, 1.2), reb: po('reb', 0.5), ast: po('ast', 0.5), stl: po('stl', 0.2), blk: po('blk', 0.2) };
     const career = r0(line.pts * 1.7 + 5 + rand() * 6);
@@ -414,8 +417,8 @@
     return {
       team: t.team, teamCN: myTeamCN, city: t.city, wins, losses: 82 - wins, seed, conf: west ? '西部' : '东部',
       line, playoffLine, career, rounds, fmvp, starLine,
-      // 11-30 得分从九折改七折，门槛跟着降（14 → 11、9 → 7），拿奖的人和以前一样
-      rookieAward: line.pts >= 11 ? '最佳新秀' : line.pts >= 7 ? '最佳新秀第一阵容' : '',
+      // 11-30 得分从九折改七折，门槛跟着降（14 → 11、9 → 7）；12-03 七折改五折，再降（11 → 8、7 → 5），拿奖的人和以前一样
+      rookieAward: line.pts >= 8 ? '最佳新秀' : line.pts >= 5 ? '最佳新秀第一阵容' : '',
     };
   }
 
