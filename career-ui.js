@@ -1162,7 +1162,7 @@ function medalBook() {
   const owned = new Set(run.passives || []);
   const keys = Object.keys(E.PASSIVES);
   const group = (title, list) => `<div class="mb-group"><div class="spread"><b>${title}</b><small class="muted mb-count">${list.filter((k) => owned.has(k)).length} / ${list.length}</small></div>
-    <div class="mb-list">${list.map((k) => { const p = E.PASSIVES[k]; return `<div class="mb-item ${owned.has(k) ? 'own' : ''} ${p.rare ? 'rare' : ''}" data-k="${esc(k)}"><span class="mb-ico">${PASSIVE_ICON[k] || '🏅'}</span><span><b>${esc(p.name)}</b><small>${esc(short(p.star))}</small></span><em>${esc(p.desc)}${p.rare ? ` · 每场 ${Math.round(p.rate * 100)}%` : ''}</em></div>`; }).join('')}</div></div>`;
+    <div class="mb-list">${list.map((k) => { const p = E.PASSIVES[k]; return `<div class="mb-item ${owned.has(k) ? 'own' : ''} ${p.rare ? 'rare' : ''}" data-k="${esc(k)}"><span class="mb-ico">${PASSIVE_ICON[k] || '🏅'}</span><span><b>${esc(p.name)}</b><small>${esc(short(p.star))}</small></span><em>${esc(p.desc)}${p.rare ? ' · 有一定几率触发' : ''}</em></div>`; }).join('')}</div></div>`;
   return `<section class="card medal-book"><h3>勋章图鉴</h3>
     ${group('★ 传奇勋章', keys.filter((k) => E.PASSIVES[k].rare))}${group('普通勋章', keys.filter((k) => !E.PASSIVES[k].rare))}
     <p class="small muted">每打赢 ${C.PASSIVE_EVERY} 关解锁 ${C.PASSIVE_DRAWS} 枚，三选一（每枚传奇 ${Math.round(C.LEGEND_PASSIVE_RATE * 100)}%）</p></section>`;
@@ -1303,7 +1303,7 @@ function medalStage(stage) {
         <p class="eyebrow">获得被动</p>
         <h3>${PASSIVE_ICON[k] || '🏅'} ${p.rare ? '★ ' : ''}${esc(p.name)}</h3>
         <p class="small">${esc(p.desc)}</p>
-        <p class="small muted">${p.rare ? `传奇被动：每场 ${Math.round(p.rate * 100)}% 概率触发${C.LEGEND_PITY ? `（连着没触发，每场再 +${Math.round(C.LEGEND_PITY * 100)}%）` : ''}，可以和其他传奇被动叠加` : `${Object.entries(p.attr || {}).map(([k, v]) => `${k} ${me.attrs[k]}（+${(me.bonus && me.bonus[k]) || v}）`).join('、')} · 加成只影响比赛数据，不改总评（${me.ovr}）`}</p>
+        <p class="small muted">${p.rare ? '传奇勋章：比赛中有一定几率触发，可以和其他传奇勋章叠加' /* 12-03 开发者：不写具体概率（实际每场 PASSIVES.rate） */ : `${Object.entries(p.attr || {}).map(([k, v]) => `${k} ${me.attrs[k]}（+${(me.bonus && me.bonus[k]) || v}）`).join('、')} · 加成只影响比赛数据，不改总评（${me.ovr}）`}</p>
       </section>
       ${run.passivePending ? `<button class="btn btn-gold" id="again">🏅 再解锁一次（剩 ${run.passivePending} 次）</button>` : ''}
       ${run.draws ? `<button class="btn btn-gold" id="toCards">🃏 去 10 连抽（剩 ${run.draws} 次）</button>` : ''}
