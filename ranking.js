@@ -106,7 +106,8 @@
   let reviving = false;
   window.Revive = {
     MAX: REVIVE_MAX,
-    get LABEL() { return `📺 看广告复活 · 补 1 条命再战（还剩 ${REVIVE_MAX - revivedOf()} 次）`; },
+    // 12-03 开发者：「点广告复活送一次十连抽」
+    get LABEL() { return `📺 看广告复活 + 送 10 连抽（剩 ${REVIVE_MAX - revivedOf()} 次）`; },
     // 只在虎扑 App 里（GameHupu.adReady：有激励广告能力、在 App 内）
     can() {
       const api = window.GameHupu;
@@ -134,10 +135,13 @@
       if (r && r.ok) {
         run.lives = 1;
         run.revives = revivedOf() + 1;
+        run.draws = (run.draws || 0) + 1; // 复活奖励：1 次 10 连抽（存着，在「抽卡」页抽）
         delete run.revived;
         save();
-        toast(`复活成功：补回 1 条命，再战这一关（这局还能复活 ${REVIVE_MAX - run.revives} 次）`);
-        go(match);
+        toast(`复活成功：补回 1 条命，送你 1 次 10 连抽（这局还能复活 ${REVIVE_MAX - run.revives} 次）`);
+        // 先去抽卡页把送的 10 连抽用掉、补强阵容再战（以前直接回比赛）
+        if (run.career && typeof drawCenter === 'function') go(drawCenter, 'cards');
+        else go(match);
         return;
       }
       if (!document.body.contains(btn)) return;

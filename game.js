@@ -862,7 +862,16 @@ function addLuck(n) {
   return { n, normal: 0, super: sup };
 }
 const luckText = (g) => (!g ? '' : `🍀 幸运值 +${g.n}${g.normal ? '，🎁 获得普通球星包' : ''}${g.super ? '，👑 获得超级明星包' : ''}`);
-const chestReady = () => (run && run.chests ? (run.chests.normal || 0) + (run.chests.super || 0) : 0);
+// 在线时长宝箱（12-03）：按手机日期，每天累计在线（页面在前台）满 10 分钟开 1 次；计时、宝箱页在 career-ui.js
+//   存在本机 nba-online（{ d: 日期, sec: 今天在线秒数, got: 今天开过没有 }），不跟存档走；和签到一样只在挑战王朝阶段能开
+const ONLINE_KEY = 'nba-online';
+const ONLINE_MIN = 10;
+const onlineDay = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const onlineState = () => { const s = store.get(ONLINE_KEY, null); return s && s.d === onlineDay() ? s : { d: onlineDay(), sec: 0, got: false }; };
+const onlineLeft = () => Math.max(0, ONLINE_MIN * 60 - (onlineState().sec || 0));
+const onlineReady = () => !!(run && run.career && run.story && run.level < TOTAL) && !onlineState().got && onlineLeft() <= 0;
+// 12-03 起：球探宝箱（chests.scout）、今天能开的在线时长宝箱也算
+const chestReady = () => (run && run.chests ? (run.chests.normal || 0) + (run.chests.super || 0) + (run.chests.scout || 0) : 0) + (onlineReady() ? 1 : 0);
 // 10 连抽里没签、但人已经在阵中、又不比队里那张强（重复抽到）的卡 → 幸运值；更强的版本留着可以升级
 function sweepDupes(s) {
   s.fragged = s.fragged || [];
