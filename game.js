@@ -404,9 +404,14 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
 const wait = (ms) => new Promise((r) => setTimeout(r, reduceMotion ? 0 : ms));
 
 // 粒子爆发
+// 2026-12-03 运行错误任务（repair_task_de1e3924…）：画布内存不够时 getContext('2d') 会返回 null（iOS 有画布内存总量上限，
+//   勋章页每次解锁放 4 次粒子、每次一块全屏画布，3 倍屏一块约 12MB，移除后不会马上释放），以前接着 clearRect 就抛
+//   「Cannot read properties of null (reading 'clearRect')」，一次解锁最多 4 条未捕获报错。粒子只是装饰：拿不到画布就不放，勋章照常解锁。
+//   画布最多按 2 倍屏画（粒子是几像素的小点，看不出差别），内存约为 3 倍屏的 4/9；用完的画布在 medalBurst 里清零释放
 function burst(canvas, x, y, color, count) {
   const ctx = canvas.getContext('2d');
-  const dpr = window.devicePixelRatio || 1;
+  if (!ctx) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
   if (canvas.width !== canvas.clientWidth * dpr) {
     canvas.width = canvas.clientWidth * dpr;
     canvas.height = canvas.clientHeight * dpr;

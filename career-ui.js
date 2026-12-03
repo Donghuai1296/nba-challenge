@@ -1169,7 +1169,8 @@ function medalBurst(el, color, n) {
   cv.className = 'mp-canvas';
   document.body.append(cv);
   burst(cv, b.left + b.width / 2, b.top + b.height * 0.66, color, n);
-  setTimeout(() => cv.remove(), 1800);
+  // 用完先把画布尺寸清零再移除：iOS 上移除的画布要等回收才还内存，连着解锁几次就会把画布内存用满（12-03 运行错误任务）
+  setTimeout(() => { cv.width = 0; cv.height = 0; cv.remove(); }, 1800);
 }
 function goldFlash() {
   const fl = document.createElement('div');
