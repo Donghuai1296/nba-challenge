@@ -1826,7 +1826,7 @@ const HOT_TOPICS = [
 home = function () {
   const rec = best ? (best >= TOTAL ? `${TOTAL} 关全通 🏆 你就是王朝终结者` : `闯到第 ${best} 关`) : '还没有（嘴上夺冠的不算）';
   const done = !!run && run.level >= TOTAL; // 30 关已经全通（结算页没看就离开了）
-  const where = run && (done ? '已通关 · 查看结算' : run.career && !run.story ? '新秀赛季' : `第 ${run.level + 1} / ${TOTAL} 关`);
+  const where = run && (done ? '已通关 · 查看结算' : run.career && !run.story ? '新秀赛季' : `第 ${run.level + 1} / ${TOTAL} 关${run.lives <= 0 ? ' · 命已用完' : ''}`);
   app.innerHTML = `
     <section class="home-hero pop">
       <h1 class="hh-title"><span>诸神</span><b>黄昏</b></h1>

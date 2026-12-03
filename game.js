@@ -1040,7 +1040,7 @@ function showResult(r) {
     // 12-03 开发者：「3条命结束可以看广告复活」——命用完时多一个「看广告复活」（每局 1 次，只在虎扑 App 里，ranking.js 的 Revive）
     actions = run.lives > 0
       ? `<button class="btn btn-primary" id="retry">再战一次（剩 ${run.lives} 条命）</button><button class="btn btn-ghost" id="hub">回到关卡</button>`
-      : `${window.Revive && Revive.can() ? `<button class="btn btn-gold" id="revive">${Revive.LABEL}</button>` : ''}<button class="btn btn-primary" id="over">查看战绩</button>`;
+      : `${window.Revive && Revive.can() ? `<button class="btn btn-gold" id="revive">${Revive.LABEL}</button>` : ''}${window.Revive && Revive.note() ? `<p class="small muted" style="text-align:center">${esc(Revive.note())}</p>` : ''}<button class="btn btn-primary" id="over">查看战绩</button>`;
   }
   after.innerHTML = `
     <section class="result-banner ${r.win ? 'win' : 'lose'} pop">

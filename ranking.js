@@ -149,7 +149,68 @@
       btn.textContent = label;
       toast((r && r.msg) || '广告没有看完，这次不能复活');
     },
+    // 免费复活（12-03 开发者：「3次广告复活用完了，第二天可以免费再复活一次」）：补 1 条命，不送 10 连抽（10 连抽是看广告的奖励）
+    FREE_LABEL: '🎁 免费复活 · 补 1 条命再战',
+    freeCan: () => freeCan(),
+    note: () => deadNote(),
+    free() {
+      if (!freeCan()) return;
+      run.lives = 1;
+      run.freeRevived = true;
+      save();
+      toast('免费复活成功：补回 1 条命，再战这一关');
+      go(hub);
+    },
   };
+
+  // ---------- 命用完以后（12-03）----------
+  //   以前命用完、结果页点底部导航「比赛」或者回首页「继续挑战」，还能接着打（没人拦）。现在进大厅、开比赛前先看命：
+  //   没命了就到「命用完了」页：能看广告就看广告复活；3 次广告复活都用完了，记下这一天（run.deadDay），第二天起可以免费复活 1 次（每局 1 次）
+  //   网站版没有广告，命用完就是结束（和以前说的一样）
+  // today()：这个文件开头那个（手机日期 YYYY-MM-DD）
+  const adsDone = () => revivedOf() >= REVIVE_MAX;
+  function markDead() {
+    if (run && run.lives <= 0 && adsDone() && !run.deadDay) { run.deadDay = today(); save(); }
+  }
+  function freeCan() {
+    markDead();
+    return !!(run && run.lives <= 0 && adsDone() && !run.freeRevived && run.deadDay && today() > run.deadDay);
+  }
+  // 结果页、命用完页下面的一行说明（没有就空）
+  function deadNote() {
+    if (!run || run.lives > 0 || !adsDone()) return '';
+    markDead();
+    if (run.freeRevived) return '3 次看广告复活和 1 次免费复活都用过了';
+    return today() > run.deadDay ? '' : '3 次看广告复活已用完，明天再来，可以免费复活 1 次';
+  }
+  const isDead = () => !!(run && run.career && run.story && run.lives <= 0 && run.level < TOTAL);
+  function deadPage() {
+    const L = E.LEVELS[Math.min(run.level, TOTAL - 1)];
+    app.textContent = '';
+    const sec = el('section', 'card dead-card pop');
+    sec.append(el('h2', '', '💔 3 条命用完了'));
+    sec.append(el('p', 'muted', `止步第 ${run.level + 1} 关 · ${L.year} ${L.team}`));
+    if (Revive.can()) {
+      const b = el('button', 'btn btn-gold', Revive.LABEL);
+      b.onclick = () => Revive.start(b);
+      sec.append(b);
+      Revive.check(b);
+    } else if (freeCan()) {
+      const b = el('button', 'btn btn-gold', Revive.FREE_LABEL);
+      b.onclick = () => Revive.free();
+      sec.append(b);
+    } else if (deadNote()) sec.append(el('p', 'small', deadNote()));
+    const over = el('button', 'btn btn-primary', '查看战绩');
+    over.onclick = () => go(gameOver);
+    sec.append(over);
+    app.append(sec);
+    setNav('play');
+    window.scrollTo(0, 0);
+  }
+  const _hubD = hub;
+  hub = function () { return isDead() ? deadPage() : _hubD.apply(this, arguments); };
+  const _matchD = match;
+  match = function () { return isDead() ? deadPage() : _matchD.apply(this, arguments); };
 
   // ---------- 排行榜页 ----------
   const BOARDS = {
@@ -369,6 +430,7 @@
   { const at = app.querySelector('.home-rec'); if (at && !app.querySelector('.rk-entry')) at.after(entryRow(home)); }
 
   document.head.insertAdjacentHTML('beforeend', `<style>
+.dead-card{display:grid;gap:10px;text-align:center;margin-top:24px}.dead-card h2{margin:0}
 .rk-top{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px}
 .rk-top h2{margin:0;text-align:center;font-size:20px}
 .rk-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:12px;background:rgba(255,255,255,.06)}
