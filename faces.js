@@ -22,14 +22,18 @@
     { name: '铁血老将', card: 104 }, // 中年老将
     { name: '街头少年', card: 164 }, // 军绿夹克
     { name: '港风浪子', card: 135 }, // 花衬衫
-  ].map((L, i) => ({ ...L, photo: `img/players/me/look${i}.webp` }));
+  ].map((L, i) => ({ ...L, photo: `img/players/me/look${i}.webp`, thumb: `img/players/me/t/look${i}.webp` }));
 
   // opts.bare：竖版卡片里人物「站」在卡面底部（和虎扑照片一样按高度铺满、底部对齐）
+  // opts.thumb：小图（400×225，造型页的 15 张小卡用）。
+  //   2026-12-03 响应时间任务 repair_task_8780a78d…：线上慢点击全在造型页点小卡（安卓 X5，画面更新 240~400ms，点完紧跟一个 240~385ms 的主线程长任务）。
+  //   原图 1138×640 带透明，小卡也用它：15 张小卡解码后要占约 44MB，低内存手机放不下就被挤掉，每次点小卡重画两张小卡 + 大卡都要重新整张解码。
+  //   小卡换成 400×225（像素约 1/8，本机解码 5.45 → 1.33 ms/张），大卡照旧用原图
   function svg(i, kit, opts = {}) {
     const L = LOOKS[((i % LOOKS.length) + LOOKS.length) % LOOKS.length];
     const fit = opts.bare ? 'xMidYMax slice' : 'xMidYMin slice';
     return `<svg viewBox="0 -14 569 334" preserveAspectRatio="${fit}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${L.name}">
-      <image href="${api.base}${L.photo}" x="0" y="0" width="569" height="320"/></svg>`;
+      <image href="${api.base}${opts.thumb ? L.thumb : L.photo}" x="0" y="0" width="569" height="320"/></svg>`;
   }
 
   // base：图片路径的前缀（test/ 里的页面设成 '../'）

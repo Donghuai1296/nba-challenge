@@ -364,7 +364,7 @@ function lookPage(star, next, nextLabel = '进入联盟') {
     </section>
     <p class="look-sub">挑个造型（点小卡看大图）</p>
     <div class="look-grid">${Faces.LOOKS.map((L, i) => `<button class="look-thumb${i === build.look ? ' sel' : ''}" data-i="${i}" style="--c1:${kit.primary}" aria-label="${esc(L.name)}">
-      ${Faces.svg(i, kit, { bare: true })}<span>${esc(L.name)}</span></button>`).join('')}</div>
+      ${Faces.svg(i, kit, { bare: true, thumb: true })}<span>${esc(L.name)}</span></button>`).join('')}</div>
     <button class="btn btn-primary sticky-cta" id="lookOk"></button>`;
   const card = document.getElementById('lookBig');
   const okBtn = document.getElementById('lookOk');
@@ -413,13 +413,25 @@ function lookPage(star, next, nextLabel = '进入联盟') {
       showIdeas();
     });
   }
+  // 点小卡：金框马上挪过去；大卡等这张造型的大图解码好再换（换的时候弹一下）。
+  //   12-03 响应时间任务：以前点了当场把大卡换成还没解码的 1138×640 大图，低端安卓上这一帧要等整张解码完才画出来（点完 240~400ms 没反应）。
+  //   现在点完这一帧只挪金框（小卡是小图），大图在后台解码，好了就换上，不会出现没有人像的空卡；连点只换最后点的那张
+  const showBig = (i) => {
+    card.querySelectorAll('.lb').forEach((x) => (x.hidden = Number(x.dataset.i) !== i));
+    card.classList.remove('done'); void card.offsetWidth; card.classList.add('done'); // 换人时大卡弹一下
+  };
+  //   每次都先 decode（解过、还在缓存里的很快就好；手机内存紧时缓存可能已经被挤掉，所以不记「解过」）
   app.querySelectorAll('.look-thumb').forEach((b) => (b.onclick = () => {
     const i = Number(b.dataset.i);
     if (i === build.look) return;
     build.look = i;
-    card.querySelectorAll('.lb').forEach((x) => (x.hidden = Number(x.dataset.i) !== i));
-    card.classList.remove('done'); void card.offsetWidth; card.classList.add('done'); // 换人时大卡弹一下
     app.querySelectorAll('.look-thumb').forEach((x) => x.classList.toggle('sel', x === b));
+    const im = new Image();
+    im.src = Faces.base + Faces.LOOKS[i].photo;
+    let done = false;
+    const swap = () => { if (done) return; done = true; if (build.look === i && card.isConnected) showBig(i); };
+    (im.decode ? im.decode() : Promise.reject()).then(swap, swap); // 解码失败（老内核没有 decode）也照常换
+    setTimeout(swap, 600); // 保底：decode 迟迟不回来（页面切到后台等）也不能一直停在旧大卡
   }));
   okBtn.onclick = () => {
     const name = nameNow();
