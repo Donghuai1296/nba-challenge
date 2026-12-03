@@ -19,7 +19,8 @@
     "repair_task_b0ce5dab615ae47ed93181f95ace748c",
     "repair_task_8780a78dba521126e3381f49f443da3b",
     "repair_task_930d163f8a06af0d336fe2b128529860",
-    "repair_task_de1e3924c52311f1c501bfb0a731860e"
+    "repair_task_de1e3924c52311f1c501bfb0a731860e",
+    "repair_task_2d507f2d7b1fbb86dbf159fd9bfcf600"
   ]
 }
 </script>
@@ -489,6 +490,18 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @keyframes bootRun { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
 @media (prefers-reduced-motion: reduce) { .boot-bar i { animation: none; width: 100%; } }
 </style>
+<!-- 提前画的启动画面（2026-12-03 白屏率任务 repair_task_2d507f2d…）：
+     虎扑平台发布时会把 web-guard、colorbox-ai SDK 等同步脚本插在 head 结束标签前（SDK 在另一个域名，压缩后 164KB），
+     下面 body 里的启动画面要等这几个脚本全部下载完才画得出来。这里放一份一模一样的（fixed 全屏，叠在同一位置）：
+     浏览器读到它就开始画，平台脚本排在它后面下载；读到 body 里那份以后由 boot.js 删掉这份。
+     注意：这段注释里不要写尖括号形式的标签名，平台是按文本找 head 结束标签插脚本的。
+     本地弱网（15~30KB/s）：启动画面出现 10.8 → 7.3 秒、21.2 → 14.3 秒 -->
+<div class="boot" id="bootEarly" aria-hidden="true">
+  <h1 class="boot-title"><span>诸神</span><b>黄昏</b></h1>
+  <p class="boot-sub">王 朝 终 结 者</p>
+  <div class="boot-bar"><i></i></div>
+  <p class="boot-msg">正在进场……</p>
+</div>
 </head>
 <body>
 <div id="busy" aria-hidden="true"></div>

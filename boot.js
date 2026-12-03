@@ -6,6 +6,9 @@
 //   首页画好后 career-ui.js 会写 window.__gameReady = true，之后这里什么都不做。
 //   用老写法（var / function），旧内核也能跑；只用 textContent / createElement，不写 HTML。
 (function () {
+  // index.html 在 </head> 前面提前画了一份一样的启动画面（12-03 白屏率任务）：body 里那份已经有了，删掉提前的那份
+  var early = document.getElementById('bootEarly');
+  if (early && early.parentNode) early.parentNode.removeChild(early);
   var failed = false;
   function boot() {
     var el = document.getElementById('boot');
