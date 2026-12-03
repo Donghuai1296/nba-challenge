@@ -411,8 +411,12 @@
   }
   // 提前把一批照片下载进浏览器缓存（比如进入选人页前），翻页时就不会一张张冒出来
   const preloaded = new Set();
-  function preloadPhotos(players) {
-    if (typeof Image === 'undefined') return;
+  // opts.decode（12-03 画面卡顿任务）：下载完顺手在后台解码好（img.decode），返回全部解码完的 Promise（失败也算完）；
+  //   解码好的图留着引用，页面真正显示这些照片时直接画，不再一下子集中解码一批
+  const kept = [];
+  function preloadPhotos(players, opts = {}) {
+    if (typeof Image === 'undefined') return Promise.resolve();
+    const jobs = [];
     for (const p of players) {
       const u = hupuPhoto(p);
       if (!u || preloaded.has(u)) continue;
@@ -421,7 +425,9 @@
       im.decoding = 'async';
       im.referrerPolicy = 'no-referrer'; // 和 <img referrerpolicy=no-referrer> 一致：虎扑图床拦外站 Referer，带了会 403
       im.src = u;
+      if (opts.decode && im.decode) { kept.push(im); jobs.push(im.decode().catch(() => null)); }
     }
+    return Promise.all(jobs);
   }
   if (typeof document !== 'undefined') {
     const st = document.createElement('style');

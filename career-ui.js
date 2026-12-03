@@ -50,9 +50,13 @@ function tell(lines, eyebrow, btnText, next) {
     <button class="btn btn-primary line-in" id="next" ${d(lines.length)}>${btnText}</button></div>`;
   document.getElementById('next').onclick = next;
 }
+// 选球星页 9 位球星的照片：中场休息的故事页就开始下载、在后台解码（12-03 画面卡顿任务 repair_task_930d163f…）。
+//   线上开局约 5 秒（刚进选球星页）9 张照片同时到、同时解码绘制，安卓 X5 上一帧卡 267ms（这次访问没有平台采样器的干扰）；
+//   现在读故事的那几秒就把照片准备好，进页面时卡片一出来就带照片
 function halftime() {
   intro = { answers: [] };
   if (typeof loadHupuNick === 'function') loadHupuNick(); // 虎扑版：先把虎扑昵称读好，到起名页就能直接填上
+  Avatar.preloadPhotos(C.PICK_STARS, { decode: true });
   tell([
     '这个周末，你终于抢到了一张职业联赛的现场球票。', // 用户 11-19：不要「普通虎扑 JR」的说法
     '中场休息，你正盯着场边的啦啦队看得入神——大屏幕突然切到了你的脸。',
